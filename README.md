@@ -21,7 +21,7 @@ Superday is named after the final round of finance recruiting: a day of back-to-
 
 Requires an Apple Silicon Mac (M1 or later) on macOS 13 or newer. Intel Macs are not supported by this build.
 
-![Dashboard with sample study data](docs/screenshots/dashboard.png)
+![Dashboard with sample study data](docs/screenshots/0.2.0/dashboard.png)
 
 *Screenshots show the app with generated sample progress, not real study history. The AI replies shown are illustrative.*
 
@@ -65,21 +65,21 @@ The AI features are in the desktop app only and are off until you turn them on i
 
 AI conversations are not saved (mock marking is the one exception, kept with its interview), and nothing the AI says counts towards results or mastery. AI answers can be wrong, so check them against the model answers.
 
-![Teach me lesson](docs/screenshots/teach-me.png)
+![Teach me lesson](docs/screenshots/0.2.0/teach-me.png)
 
 ### Mastery
 
 One documented calculation turns saved results from every mode into a level for each concept: Not studied, Weak, Developing or Strong. Self-rated flashcard evidence counts for less than answers the app graded itself, newer results count for more, and a concept needs graded evidence to reach Strong. Details and constants are in [docs/MASTERY.md](docs/MASTERY.md). Mastery does not change the flashcard schedule.
 
-![Questions: the answer side of a flashcard](docs/screenshots/questions.png)
+![Questions: the answer side of a flashcard](docs/screenshots/0.2.0/questions.png)
 
-![Valuation Builder with steps placed on the canvas](docs/screenshots/valuation-builder.png)
+![Valuation Builder with steps placed on the canvas](docs/screenshots/0.2.0/valuation-builder.png)
 
-![Paper LBO case](docs/screenshots/paper-lbo.png)
+![Paper LBO case](docs/screenshots/0.2.0/paper-lbo.png)
 
-![Mock Interview](docs/screenshots/mock-interview.png)
+![Mock Interview](docs/screenshots/0.2.0/mock-interview.png)
 
-![Skill Tree with the whole tree shown](docs/screenshots/skill-tree.png)
+![Skill Tree with the whole tree shown](docs/screenshots/0.2.0/skill-tree.png)
 
 ## Content
 
@@ -108,7 +108,7 @@ Everything is stored on your Mac, in the app's own storage (`~/Library/Applicati
 - **Restore a backup:** the file is checked completely first, you see what will be replaced, and you confirm. If a restore fails, your existing data is kept. This is also how to move data from the browser version to the app.
 - **Delete** study history, Behavioural answers or all app data, each with an explanation of what it removes and a confirmation.
 
-![Privacy & Data settings](docs/screenshots/privacy-data.png)
+![Privacy & Data settings](docs/screenshots/0.2.0/privacy-data.png)
 
 Read the full details in [docs/PRIVACY_AND_DATA.md](docs/PRIVACY_AND_DATA.md). The notice inside the app is a draft: publisher and contact details are marked as missing, and it makes no legal-compliance claims.
 
