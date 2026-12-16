@@ -252,7 +252,7 @@ Version 0.1.0 (previously 0.0.0), with a README (`README.md`, screenshots in `do
 
 The bundled pack is now `content-packs/ib-interview-core.json` (`BUNDLED_CONTENT_VERSION` `interview-core-2026-10-12-v2`), with the same item counts. Its exercise, concept, process and stage IDs were renamed to use the `-core-` infix (for example `q-core-finance-001`, `c-core-dcf`). There is no progress migration, so saved progress, mastery and History recorded against the old IDs no longer attach to these items. Titles no longer carry a leading number, and the behavioural guidance for the `bq-core-*` questions was rewritten.
 
-## Release 0.1.1 (this change)
+## Release 0.1.1
 
 Version 0.1.1 ships the renamed content pack described above. It is published on GitHub as v0.1.1 with `IB-Prep-0.1.1-arm64.dmg` and `ib-interview-core.json` as separate assets; the v0.1.0 GitHub release was withdrawn (the `v0.1.0` tag remains). Progress saved in 0.1.0 against the old content IDs does not carry over to the renamed items.
 
@@ -291,3 +291,14 @@ Version 0.1.1 ships the renamed content pack described above. It is published on
 - Lint warns in shadcn-generated files and that `SlideStage.tsx` exports a hook beside a component.
 - Backups are not encrypted. Restore reloads the app. Cross-database atomicity relies on snapshot rollback; "delete all" runs one transaction per database; a partial failure is reported with a retry rather than rolled back. The Privacy notice is a draft with placeholders, not legal advice.
 - Pressing a grade key while the next card is still animating in can be ignored (seen when driving the packaged app very fast).
+
+## Release 0.2.0
+
+Version 0.2.0 adds Paper LBO, Mock Interview, the Library (flags and notes), the Quick Maths game and the optional AI assistant (Ask AI, Teach me, mock interviewer follow-ups, content generation) to the published app.
+
+- **AI mock marking:** a finished mock can be marked by the AI assistant. One request carries the whole interview; the reply must be a single JSON object, which `parseReview` (`src/lib/mockReview.ts`) checks field by field before anything is shown. Each round gets a grade (strong, solid, needs work, weak, not enough to judge), feedback and up to three improvements, plus an overall summary and three priorities. The review is kept as `aiReview` on the mock record (`saveMockReview`), shown when the mock is reopened and as a grade in the past interviews list, validated on restore, and never changes the mock's own marks. The marker only sees typed notes and is told to say when there is too little to judge.
+- **Teach me** is no longer offered during mock rounds.
+- **Pages fit the window:** only Dashboard, Library, History and Settings scroll as a page; everything else scrolls inside its own panel.
+- **Tests:** `npm test` runs 15 Playwright tests (`tests/`) in fresh browser contexts: the no-page-scroll rule at 1920×1080, 1440×900 and 1200×770 on every study page and open exercise, a flashcard flip and rating, Deal Walk answer locking and resume, backup and restore into an empty profile, AI mock marking (good reply, unreadable reply, no AI bridge) through a stand-in bridge, and the reply parser.
+- **Packaged app:** built as `IB-Prep-0.2.0-arm64.dmg`, ad-hoc signed only (no Developer ID certificate was available, so it is not notarised). Launched with a disposable `IB_PREP_USER_DATA` folder: it started, stayed up and wrote only to that folder; the bundle contains the new screens.
+

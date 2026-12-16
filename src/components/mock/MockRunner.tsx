@@ -5,7 +5,9 @@ import { field } from "@/components/fields"
 import { FlagButton, NoteEditor } from "@/components/MarkControls"
 import { MultipleChoice } from "@/components/MultipleChoice"
 import { InterviewerFollowUp } from "@/components/mock/InterviewerFollowUp"
-import { saveMockInterview, type MockInterview } from "@/lib/db"
+import { saveMockInterview, saveMockReview, type MockInterview } from "@/lib/db"
+import { MockAiMarking, RoundReviewNote } from "@/components/mock/MockAiMarking"
+import type { MockReview } from "@/lib/mockReview"
 import { registerFlush } from "@/lib/flush"
 import { formatClock } from "@/lib/behavioural"
 import { useKeybinds, useShortcutHandlers } from "@/lib/keybindsContext"
@@ -27,7 +29,6 @@ import {
 import { formatNumber, isCorrect, parseAnswer, unitHint } from "@/lib/quickMath"
 import { useVisibleClock } from "@/lib/useVisibleClock"
 import { cn } from "@/lib/utils"
-import { useTeachMe } from "@/lib/teachMe"
 
 interface Props {
   initial: MockInterview
@@ -112,7 +113,6 @@ type Patch = (fn: (r: MockRound) => MockRound, now?: boolean) => void
 /** The header with the round's clock, and the round itself. Remounted for each round so its clock starts fresh. */
 function RoundScreen({ mock, round, onReader, onExit, error, children }: { mock: MockInterview; round: MockRound; onReader: (read: () => number) => void; onExit: () => void; error: string | null; children: ReactNode }) {
   const clock = useVisibleClock(round.elapsedMs, !round.done)
-  useTeachMe(teachSubject(round))
   useEffect(() => onReader(clock.read), [clock.read, onReader])
   const target = ROUND_TARGET_MS[round.kind]
   const over = clock.ms > target
@@ -155,22 +155,6 @@ function RoundScreen({ mock, round, onReader, onExit, error, children }: { mock:
 }
 
 /** A scrolling card with a pinned footer for the round's main action. */
-/** What "Teach me" explains for a mock round: the question on screen (for maths, the current one). */
-function teachSubject(round: MockRound): Parameters<typeof useTeachMe>[0] {
-  switch (round.kind) {
-    case "technical":
-      return { title: round.title, parts: [["Type", "Technical interview question"], ["Topic", round.topic], ["Question", round.prompt], ["Given", round.givens?.map((g) => `${g.label}: ${g.value}`).join("\n")], ["The app's model answer", round.modelAnswer.join("\n\n")]] }
-    case "maths": {
-      const item = round.items[Math.min(round.current, round.items.length - 1)]
-      return item ? { title: "Mental maths", parts: [["Type", "Mental maths question, answered without a calculator"], ["Question", item.prompt], ["Correct answer", `${item.answer}${item.units ? ` ${item.units}` : ""}`], ["The app's working", item.explanation]] } : null
-    }
-    case "deal":
-      return { title: round.context, parts: [["Deal process stage", round.context], ["Multiple-choice question", round.prompt], ["Options", round.options.map((o) => `- ${o.text}`).join("\n")], ["Correct answer", round.options.find((o) => o.id === round.correctOptionId)?.text], ["The app's explanation", round.explanation.join("\n\n")]] }
-    case "behavioural":
-      return { title: round.title, parts: [["Behavioural interview question", round.prompt]] }
-  }
-}
-
 function StageCard({ children, footer, testId }: { children: ReactNode; footer: ReactNode; testId: string }) {
   return (
     <div className="study-card flex min-h-0 flex-1 flex-col" data-testid={testId}>
@@ -468,6 +452,11 @@ const RATING_TEXT: Record<SelfRating, string> = { strong: "Strong", partial: "Pa
 /** The finished interview: what was marked, how the learner rated the rest, and time against the advisory times. */
 export function MockResults({ mock, onExit, onAgain }: { mock: MockInterview; onExit: () => void; onAgain: () => void }) {
   const s = summariseMock(mock.rounds)
+  const [review, setReview] = useState<MockReview | undefined>(mock.aiReview)
+  async function keepReview(next: MockReview) {
+    setReview(next)
+    await saveMockReview(mock.id, next)
+  }
   return (
     <div className="study-card thin-scroll max-h-full overflow-y-auto px-6 py-7 sm:px-8" data-testid="mock-results">
       <h1 className="font-display text-3xl font-semibold">{mock.status === "complete" ? "Mock interview complete" : "Mock interview (not finished)"}</h1>
@@ -496,6 +485,8 @@ export function MockResults({ mock, onExit, onAgain }: { mock: MockInterview; on
           </dd>
         </div>
       </dl>
+
+      {mock.status === "complete" && <MockAiMarking mock={mock} review={review} onReviewed={keepReview} />}
 
       <ol className="mt-6 divide-y divide-[var(--hairline)] rounded-sm border border-[var(--hairline)] bg-[var(--inset)]">
         {mock.rounds.map((r, i) => (
@@ -541,6 +532,7 @@ export function MockResults({ mock, onExit, onAgain }: { mock: MockInterview; on
                 ))}
               </ul>
             )}
+            {review?.rounds[i] && <RoundReviewNote review={review.rounds[i]} />}
           </li>
         ))}
       </ol>

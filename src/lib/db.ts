@@ -220,6 +220,8 @@ export interface MockInterview {
   index: number // the round being shown
   status: "active" | "complete" | "abandoned"
   completedAt?: number
+  /** The latest AI marking of a finished interview, if the learner asked for one. Advice only: it changes no marks. */
+  aiReview?: import("./mockReview").MockReview
 }
 
 interface ProgressDB extends DBSchema {
@@ -881,4 +883,18 @@ export async function saveMockInterview(mock: MockInterview): Promise<MockInterv
   await tx.store.put(mock)
   await tx.done
   return mock
+}
+
+/** Keeps an AI review with a finished interview. The only change ever made to a finished interview. */
+export async function saveMockReview(id: string, review: import("./mockReview").MockReview): Promise<MockInterview | undefined> {
+  const tx = (await db()).transaction("mockInterviews", "readwrite")
+  const existing = await tx.store.get(id)
+  if (!existing || existing.status !== "complete") {
+    await tx.done
+    return existing
+  }
+  const next = { ...existing, aiReview: review }
+  await tx.store.put(next)
+  await tx.done
+  return next
 }

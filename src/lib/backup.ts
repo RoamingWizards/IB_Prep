@@ -5,6 +5,7 @@
 // unfinished drafts, Behavioural answers and sessions) and settings. It is a plain, unencrypted file.
 import { jsonProblem, validatePack, type KnownIds } from "../content/validate.ts"
 import type { ContentPack } from "../content/types.ts"
+import { REVIEW_GRADES } from "./mockReview.ts"
 
 export const BACKUP_KIND = "ib-prep-backup"
 export const BACKUP_VERSION = 1
@@ -216,6 +217,26 @@ const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object
 const str = (v: unknown) => typeof v === "string" && v !== ""
 const num = (v: unknown) => typeof v === "number" && Number.isFinite(v)
 const oneOf = (v: unknown, list: string[]) => typeof v === "string" && list.includes(v)
+/** An AI review kept with a mock: enough shape for the results screen to show it safely. */
+const validReview = (v: unknown) => {
+  if (!v || typeof v !== "object") return false
+  const r = v as Record<string, unknown>
+  const overall = r.overall as Record<string, unknown> | undefined
+  const strings = (x: unknown) => Array.isArray(x) && x.every((y) => typeof y === "string")
+  return (
+    num(r.at) &&
+    typeof r.model === "string" &&
+    !!overall &&
+    oneOf(overall.grade, REVIEW_GRADES) &&
+    typeof overall.summary === "string" &&
+    strings(r.priorities) &&
+    Array.isArray(r.rounds) &&
+    r.rounds.every((x) => {
+      const o = x as Record<string, unknown> | null
+      return !!o && oneOf(o.grade, REVIEW_GRADES) && typeof o.feedback === "string" && strings(o.improvements)
+    })
+  )
+}
 
 /** The least a record must have for the app to read it back: key fields and the types the screens rely on. */
 const SHAPES: Record<string, { key: string; check: Check }> = {
@@ -233,7 +254,15 @@ const SHAPES: Record<string, { key: string; check: Check }> = {
   behaviouralSessions: { key: "id", check: (r) => (str(r.questionId) && oneOf(r.outcome, ["needs-work", "ready"]) && num(r.at) && typeof r.reflection === "string" ? null : "needs questionId, outcome, at and reflection") },
   itemMarks: { key: "itemId", check: (r) => (str(r.itemId) && oneOf(r.kind, ["question", "scenario", "choice"]) && typeof r.flagged === "boolean" && typeof r.note === "string" ? null : "needs itemId, kind, flagged and note") },
   paperLboAttempts: { key: "id", check: (r) => (str(r.id) && isObj(r.case) && isObj(r.entries) && oneOf(r.status, ["draft", "submitted"]) ? null : "needs id, case, entries and status") },
-  mockInterviews: { key: "id", check: (r) => (str(r.id) && Array.isArray(r.rounds) && num(r.index) && oneOf(r.status, ["active", "complete", "abandoned"]) ? null : "needs id, rounds, index and status") },
+  mockInterviews: {
+    key: "id",
+    check: (r) =>
+      !(str(r.id) && Array.isArray(r.rounds) && num(r.index) && oneOf(r.status, ["active", "complete", "abandoned"]))
+        ? "needs id, rounds, index and status"
+        : r.aiReview !== undefined && !validReview(r.aiReview)
+          ? "has an AI review that is not in the expected form"
+          : null,
+  },
   // content
   concepts: { key: "id", check: (r) => (isObj(r.item) && num(r.seq) ? null : "needs seq and item") },
   exercises: { key: "id", check: (r) => (isObj(r.item) && num(r.seq) ? null : "needs seq and item") },

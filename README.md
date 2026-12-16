@@ -6,15 +6,13 @@ An optional AI assistant is off by default and uses your own provider and key. I
 
 ## Download
 
-**[Download IB Prep 0.1.1 for Apple Silicon (DMG)](https://github.com/RoamingWizards/IB_Prep/releases/download/v0.1.1/IB-Prep-0.1.1-arm64.dmg)** · [Release notes](https://github.com/RoamingWizards/IB_Prep/releases/tag/v0.1.1)
+**[Download IB Prep 0.2.0 for Apple Silicon (DMG)](https://github.com/RoamingWizards/IB_Prep/releases/download/v0.2.0/IB-Prep-0.2.0-arm64.dmg)** · [Release notes](https://github.com/RoamingWizards/IB_Prep/releases/tag/v0.2.0)
 
 Requires an Apple Silicon Mac (M1 or later) on macOS 13 or newer. Intel Macs are not supported by this build. The repository is currently private, so the link only works while signed in to GitHub with access to it.
 
-> **The 0.1.1 download is older than this page.** It has Questions, Scenarios, Deal Walks, Three Statements, Valuation Builder, Quick Maths, Behavioural, the Dashboard, the Skill Tree, History and Settings. Paper LBO, Mock Interview, the Library, flags and notes, the Quick Maths game, the AI assistant and Teach me are in the source code here but not yet in a release. To use them now, build the app yourself (see [Development](#development)).
-
 ![Dashboard with sample study data](docs/screenshots/dashboard.png)
 
-*Screenshots show the current source build with generated sample progress, not real study history. The AI replies shown are illustrative.*
+*Screenshots show the app with generated sample progress, not real study history. The AI replies shown are illustrative.*
 
 ## Install
 
@@ -37,7 +35,7 @@ The app opens on the Dashboard. The menu on the left switches between modes.
 | **Quick Maths** | Mental maths for interviews: arithmetic, percentages, fractions, multiples and enterprise-value bridges, generated locally, plus hand-written finance questions. Untimed or timed, in sets of 5, 10, 20 or 50. A Game tab plays endless quick-fire questions against the clock. |
 | **Paper LBO** | A five-minute pen-and-paper buyout generated fresh in Easy, Medium or Hard. Enter eight figures (purchase enterprise value, sponsor equity, exit EBITDA, debt repaid, exit enterprise value, exit equity, money multiple and IRR), each marked with its working. Rounded working is accepted: the money multiple within 0.1x and the IRR within 2.5 points. |
 | **Behavioural** | Write and rehearse answers. Provided questions and your own, answer frameworks and checklists, autosaved answers and bullets, a practice timer and Needs work / Ready ratings with reflections. You can export your answers. |
-| **Mock Interview** | Four rounds back to back, run like a superday interview: a technical question (3:00), three mental-maths questions (1:30), a Deal Walk question (1:00) and a behavioural question (3:00). The times are a guide and never cut you off. Maths and the deal question are marked; you rate the technical and behavioural answers yourself. With the optional AI assistant, the interviewer can ask a follow-up on your answer and comment on your reply. Interviews resume after a restart and are kept in History. |
+| **Mock Interview** | Four rounds back to back, run like a superday interview: a technical question (3:00), three mental-maths questions (1:30), a Deal Walk question (1:00) and a behavioural question (3:00). The times are a guide and never cut you off. Maths and the deal question are marked; you rate the technical and behavioural answers yourself. With the optional AI assistant, the interviewer can ask a follow-up on your answer and comment on your reply. At the end, the optional AI marker can grade every round and suggest improvements. Interviews resume after a restart and are kept in History. |
 | **Skill Tree** | One tree per starting concept, fanned out downwards as icons coloured by mastery. Only concepts you have opened are drawn; Show the whole tree adds the locked ones, greyed out. The tree always fits the window; picking a concept shows just its branch, with its details and practice links. The tree only limits what is drawn: every concept can still be practised from the study modes. |
 | **Library** | Search every question, scenario, Deal Walk question, concept and exercise by keyword, and find what you flagged or made notes on. Flag any card or Deal Walk question (the Flag button, or F) and add your own note; flagged cards can be practised as a deck, here or with the "Flagged by you" filter. |
 | **History** | Sessions and results for every mode: flashcard sessions and attempts, Deal Walk and multiple-choice results, Three Statements, Valuation Builder, Quick Maths and Paper LBO attempts, Behavioural practice and mock interviews. |
@@ -46,12 +44,13 @@ The app opens on the Dashboard. The menu on the left switches between modes.
 
 The AI features are in the desktop app only and are off until you turn them on in **Settings → AI**. You choose the provider (Anthropic, OpenAI, another OpenAI-compatible service, or Ollama running locally), the model and your own API key. The key is encrypted with the macOS Keychain and never included in backups.
 
-- **Teach me:** while an exercise is on screen, an ember button sits in the top right corner. Hover over it and it widens to show its label, nudging aside anything in its way. It opens a full-window lesson in which a Socratic tutor explains the ideas behind the exercise, one question at a time, without simply giving you the answer. **Return to problem** (or Esc) takes you back to the exercise exactly as you left it. A lesson lasts while you stay on that exercise and is never saved.
+- **Teach me:** while an exercise is on screen (except during a mock interview), an ember button sits in the top right corner. Hover over it and it widens to show its label, nudging aside anything in its way. It opens a full-window lesson in which a Socratic tutor explains the ideas behind the exercise, one question at a time, without simply giving you the answer. **Return to problem** (or Esc) takes you back to the exercise exactly as you left it. A lesson lasts while you stay on that exercise and is never saved.
 - **Ask AI:** on flashcard answers, Deal Walk feedback, Quick Maths feedback and the Behavioural answer editor, ask a question about what is on screen.
 - **Mock interviewer:** after the technical and behavioural rounds, the interviewer can ask a follow-up and comment on your reply.
+- **Mock marking:** when a mock is finished, **Mark with AI** grades each round (Strong, Solid, Needs work, Weak, or Not enough to judge), explains why, suggests up to three improvements per round and names the three things to practise next. Spoken answers are not recorded, so it judges the notes you typed. The marking is kept with that interview and shown when you reopen it, but it never changes the interview's own marks.
 - **Generate with AI:** Settings → Content can write a content pack on a topic you choose. It goes through the same checks and import preview as a file and is labelled as AI-written.
 
-AI conversations are never saved and never count towards results or mastery. AI answers can be wrong, so check them against the model answers.
+AI conversations are not saved (mock marking is the one exception, kept with its interview), and nothing the AI says counts towards results or mastery. AI answers can be wrong, so check them against the model answers.
 
 ![Teach me lesson](docs/screenshots/teach-me.png)
 
@@ -102,7 +101,7 @@ Read the full details in [docs/PRIVACY_AND_DATA.md](docs/PRIVACY_AND_DATA.md). T
 
 ## Status and limitations
 
-- **Version 0.1.1.** The published DMG predates Paper LBO, Mock Interview, the Library and the AI features (see [Download](#download)). Apple Silicon only; no Intel or universal build.
+- **Version 0.2.0.** Apple Silicon only; no Intel or universal build.
 - **Unsigned and not notarised.** The build is ad-hoc signed only. Developer ID signing and Apple notarisation are outstanding for a wider public release; until then macOS shows the warning described under Install.
 - No automatic updates: install a newer DMG over the old app.
 - Native menus and file dialogs follow macOS standards but were not scripted-tested; import, export and backup were verified through the app's own flows.
@@ -120,6 +119,7 @@ npm install
 npm run dev                  # browser dev server
 npm run build                # typecheck and production build to dist/
 npm run lint
+npm test                     # end-to-end tests (first run: npx playwright install chromium)
 npm run validate-content -- content-packs/ib-interview-core.json
 npm run electron:dev         # build, then run in Electron
 npm run electron:dist        # unsigned arm64 .app and DMG in release/

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { GlowButton, Pager, Panel, Segmented } from "@/components/kit"
+import { GradeTag } from "@/components/mock/MockAiMarking"
 import { MockResults, MockRunner } from "@/components/mock/MockRunner"
 import { useContent } from "@/content/contentContext"
 import type { Difficulty } from "@/content/types"
@@ -107,7 +108,17 @@ export function MockInterviewView() {
       />
     )
   }
-  if (reviewing) return <MockResults mock={reviewing} onExit={() => setReviewing(null)} onAgain={() => void start()} />
+  if (reviewing)
+    return (
+      <MockResults
+        mock={reviewing}
+        onExit={() => {
+          setReviewing(null)
+          void refresh()
+        }}
+        onAgain={() => void start()}
+      />
+    )
 
   const active = mocks.find((m) => m.status === "active")
   const finished = mocks.filter((m) => m.status === "complete")
@@ -185,10 +196,10 @@ export function MockInterviewView() {
 
           <p className="text-sm text-muted-foreground">
             {available && status?.ready
-              ? "The AI assistant is on: after you answer the technical or behavioural question, the interviewer can ask a follow-up and comment on your reply. Those exchanges are not saved."
+              ? "The AI assistant is on. After the technical and behavioural questions, the interviewer can ask a follow-up and comment on your reply (not saved). At the end, an AI marker can grade the whole interview and suggest improvements; type notes as you answer so it has something to judge."
               : available
-                ? "Set up the AI assistant in Settings → AI and the interviewer can ask a follow-up on your answers."
-                : "In the desktop app, with the optional AI assistant set up, the interviewer can also ask a follow-up on your answers."}
+                ? "Set up the AI assistant in Settings → AI and the interviewer can ask follow-ups, and an AI marker can grade the finished interview."
+                : "In the desktop app, with the optional AI assistant set up, the interviewer can also ask follow-ups and an AI marker can grade the finished interview."}
           </p>
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--hairline)] pt-5">
@@ -217,8 +228,9 @@ export function MockInterviewView() {
                 return (
                   <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
                     <span className="tabular-nums">{fmt.format(m.startedAt)}</span>
-                    <span className="text-muted-foreground tabular-nums">
+                    <span className="flex items-center gap-3 text-muted-foreground tabular-nums">
                       {s.objective.correct} / {s.objective.total} marked · {formatClock(s.totalMs)} of {formatClock(s.targetMs)}
+                      {m.aiReview && <GradeTag grade={m.aiReview.overall.grade} />}
                     </span>
                     <GlowButton className="h-8 px-3 text-xs" onClick={() => setReviewing(m)}>
                       View

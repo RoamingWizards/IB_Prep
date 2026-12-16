@@ -18,7 +18,7 @@ This records what the app was checked to do. It is not legal advice and makes no
 
 ## Transmitted
 
-Nothing by the app. The host serving the static files can see ordinary web requests (IP address, time, URL, browser); whether they are logged is the publisher's hosting detail to supply.
+Nothing by the app, unless the user turns on the optional AI assistant in the desktop app (see Sharing with external LLMs). The host serving the static files can see ordinary web requests (IP address, time, URL, browser); whether they are logged is the publisher's hosting detail to supply.
 
 ## Retained
 
@@ -36,7 +36,9 @@ One JSON file (`kind: "ib-prep-backup"`, version 1) containing both databases an
 
 ## Sharing with external LLMs
 
-The app never contacts an LLM. If the user copies content (for example a Behavioural answer, or an export) into an external LLM service themselves, that service's own terms apply; the app cannot see or control it.
+The browser version never contacts an LLM. The desktop app does so only through the optional AI assistant, off by default, using the provider and API key the user sets in Settings → AI. Requests are made from the Electron main process (the page's own network block is unchanged) and only when the user starts one: generating a content pack, Ask AI, a Teach me lesson, a mock interviewer follow-up, or AI marking of a finished mock interview. Each request carries only what that feature needs: the exercise on screen, what the user types into the AI box, a Behavioural answer and bullets when asking about one, the typed notes for a mock follow-up, and the whole finished interview (questions, the app's answers, typed notes, answers, marks, self-ratings and times) for AI marking. The API key is encrypted with the macOS Keychain and never included in backups. AI conversations are not saved; AI marking is the one exception, kept as `aiReview` on its record in `mockInterviews` (included in backups, removed with study history, checked on restore). No AI output feeds results, mastery or the schedule.
+
+If the user copies content (for example a Behavioural answer, or an export) into an external LLM service themselves, that service's own terms apply; the app cannot see or control it.
 
 ## Packaged macOS app (Electron)
 

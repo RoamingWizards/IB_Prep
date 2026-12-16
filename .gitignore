@@ -33,3 +33,7 @@ scratch*/
 
 # Mood images from other sources; kept locally, not committed
 visual references/
+
+# Playwright output
+test-results/
+playwright-report/
