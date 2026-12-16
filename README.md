@@ -6,7 +6,7 @@ An optional AI assistant is off by default and uses your own provider and key. I
 
 ## Download
 
-**[Download Superday 0.2.0 for Apple Silicon (DMG)](https://github.com/RoamingWizards/IB_Prep/releases/download/v0.2.0/Superday-0.2.0-arm64.dmg)** · [Release notes](https://github.com/RoamingWizards/IB_Prep/releases/tag/v0.2.0)
+**[Download Superday 0.2.0 for Apple Silicon (DMG)](https://github.com/RoamingWizards/Superday/releases/download/v0.2.0/Superday-0.2.0-arm64.dmg)** · [Release notes](https://github.com/RoamingWizards/Superday/releases/tag/v0.2.0)
 
 Requires an Apple Silicon Mac (M1 or later) on macOS 13 or newer. Intel Macs are not supported by this build. The repository is currently private, so the link only works while signed in to GitHub with access to it.
 
