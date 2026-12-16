@@ -2,13 +2,24 @@
 
 **Offline finance interview preparation for macOS, built around investment-banking interviews.** Technical flashcards, deal walks, three-statement and valuation exercises, mental maths, a pen-and-paper LBO, behavioural practice and full mock interviews, with a mastery dashboard and a skill tree that show what to practise next. There is no account and no server: everything runs and stays on your Mac.
 
-An optional AI assistant is off by default and uses your own provider and key. It can answer questions about an exercise, generate content packs and play the interviewer in a mock. **Teach me**, the ember button in the top right corner of every exercise, opens a tutor that teaches the ideas behind it by asking you questions.
+An optional AI assistant is off by default and uses your own provider and key. It can answer questions about an exercise, generate content packs, play the interviewer in a mock and mark a finished mock. **Teach me**, the ember button in the top right corner of every exercise, opens a tutor that teaches the ideas behind it by asking you questions.
+
+## About
+
+Superday is named after the final round of finance recruiting: a day of back-to-back interviews mixing technical questions, mental maths, deal knowledge and "tell me about yourself". The app is built to get you ready for that day by practising, not just reading: you answer, it marks what can be marked, and a mastery dashboard and skill tree show what to work on next.
+
+- **Who it is for:** candidates preparing for investment-banking interviews. The technical modes (accounting, valuation, DCF, LBOs, M&A, deal processes, mental maths) also cover much of what private equity, corporate finance and other finance interviews test.
+- **How it works:** offline and private. There is no account, no server and no tracking; your progress stays on your Mac, and you can back it up or delete it at any time. The optional AI features only run when you turn them on with your own provider.
+- **Honest marking:** answers the app checks itself (Deal Walks, Three Statements, Valuation Builder, Quick Maths) count for more towards concept mastery than your own flashcard ratings, and a concept only reaches Strong with graded evidence. Paper LBO cases and mock interviews are marked too, but kept separate from mastery.
+- **Your content:** the question bank is plain JSON. You can add your own questions and exercises, or generate them with AI, and import them without touching your progress.
+- **Status:** an independent project at version 0.2.0 for Apple Silicon Macs. It is not affiliated with any bank, recruiter or interview-prep provider. The content is written for practice and may contain mistakes; check anything important against your own sources.
+- **Name:** Superday was called IB Prep until version 0.2.0.
 
 ## Download
 
 **[Download Superday 0.2.0 for Apple Silicon (DMG)](https://github.com/RoamingWizards/Superday/releases/download/v0.2.0/Superday-0.2.0-arm64.dmg)** · [Release notes](https://github.com/RoamingWizards/Superday/releases/tag/v0.2.0)
 
-Requires an Apple Silicon Mac (M1 or later) on macOS 13 or newer. Intel Macs are not supported by this build. The repository is currently private, so the link only works while signed in to GitHub with access to it.
+Requires an Apple Silicon Mac (M1 or later) on macOS 13 or newer. Intel Macs are not supported by this build.
 
 ![Dashboard with sample study data](docs/screenshots/dashboard.png)
 
@@ -103,7 +114,7 @@ Read the full details in [docs/PRIVACY_AND_DATA.md](docs/PRIVACY_AND_DATA.md). T
 
 ## Status and limitations
 
-- **Version 0.2.0.** Apple Silicon only; no Intel or universal build.
+- **Version 0.2.0** (formerly IB Prep). Apple Silicon only; no Intel or universal build.
 - **Unsigned and not notarised.** The build is ad-hoc signed only. Developer ID signing and Apple notarisation are outstanding for a wider public release; until then macOS shows the warning described under Install.
 - No automatic updates: install a newer DMG over the old app.
 - Native menus and file dialogs follow macOS standards but were not scripted-tested; import, export and backup were verified through the app's own flows.
@@ -111,6 +122,7 @@ Read the full details in [docs/PRIVACY_AND_DATA.md](docs/PRIVACY_AND_DATA.md). T
 - Behavioural answers and ratings are self-assessed; there is no recording, transcription or automated grading of spoken answers.
 - AI features need the desktop app, your own provider account and a network connection; in the browser version they are hidden.
 - The Privacy notice is a draft pending publisher details.
+- Automated tests (`npm test`) cover the main flows in the browser build; the packaged app is checked by hand before each release.
 
 ## Development
 
