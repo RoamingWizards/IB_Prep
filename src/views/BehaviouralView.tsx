@@ -148,7 +148,7 @@ export function BehaviouralView({ focusId }: { focusId?: string | null } = {}) {
     const url = URL.createObjectURL(blob)
     const link = document.createElement("a")
     link.href = url
-    link.download = `ib-prep-behavioural-answers-${new Date().toISOString().slice(0, 10)}.json`
+    link.download = `superday-behavioural-answers-${new Date().toISOString().slice(0, 10)}.json`
     document.body.append(link)
     link.click()
     link.remove()

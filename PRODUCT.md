@@ -14,7 +14,7 @@ Anyone preparing for investment-banking interviews (spring weeks, internships, g
 
 ## Product Purpose
 
-IB Prep is offline interview preparation: technical flashcards, scenarios, deal walks, three-statement and valuation exercises, mental maths and behavioural practice. One documented mastery calculation turns every saved result into a level per concept, so the learner can see what they know and what to practise next. Success is a candidate who walks into interviews having practised every technical area, with evidence of it.
+Superday (called IB Prep until 0.2.0) is offline finance interview preparation: technical flashcards, scenarios, deal walks, three-statement and valuation exercises, mental maths and behavioural practice. One documented mastery calculation turns every saved result into a level per concept, so the learner can see what they know and what to practise next. Success is a candidate who walks into interviews having practised every technical area, with evidence of it.
 
 ## Positioning
 
@@ -35,7 +35,7 @@ Everything runs and stays on the learner's Mac: no account, no server, no AI at 
 
 ## Brand Commitments
 
-- Name: IB Prep. Keep the app's own name and logo mark; restyle the mark to match the current visual system. Do not borrow another product's name or logo.
+- Name: Superday. Keep the app's own name and logo mark; restyle the mark to match the current visual system. Do not borrow another product's name or logo.
 
 ## Evidence on Hand
 

@@ -310,11 +310,11 @@ export async function validateBackup(text: string, known: KnownIds): Promise<Bac
   try {
     raw = JSON.parse(text)
   } catch (err) {
-    return { ok: false, errors: [jsonProblem(err, "This file is not a complete backup: it is not readable JSON text. A file that was cut off, edited, or is not an IB Prep backup looks like this.")] }
+    return { ok: false, errors: [jsonProblem(err, "This file is not a complete backup: it is not readable JSON text. A file that was cut off, edited, or is not a Superday backup looks like this.")] }
   }
   if (!isObj(raw)) return { ok: false, errors: ["The file must contain a JSON object."] }
   if (raw.kind !== BACKUP_KIND) {
-    return { ok: false, errors: [raw.kind === "ib-prep-behavioural-personal" ? "This is the Behavioural answers export, which is not a full backup and cannot be restored. Use a file made by Download backup." : raw.schemaVersion !== undefined ? "This is a content pack. Import it under Content instead; it is not a full backup." : `This file is not an IB Prep backup (kind should be "${BACKUP_KIND}").`] }
+    return { ok: false, errors: [raw.kind === "ib-prep-behavioural-personal" ? "This is the Behavioural answers export, which is not a full backup and cannot be restored. Use a file made by Download backup." : raw.schemaVersion !== undefined ? "This is a content pack. Import it under Content instead; it is not a full backup." : `This file is not a Superday backup (kind should be "${BACKUP_KIND}").`] }
   }
   if (typeof raw.version !== "number" || raw.version < 1) errors.push("version: missing or invalid.")
   else if (raw.version > BACKUP_VERSION) errors.push(`This backup was made by a newer version of the app (backup format ${raw.version}; this app reads up to ${BACKUP_VERSION}). Update the app before restoring it.`)

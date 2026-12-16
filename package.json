@@ -45,11 +45,11 @@
   },
   "main": "electron/main.mjs",
   "description": "Offline investment-banking study app",
-  "author": "IB Prep",
+  "author": "Superday",
   "build": {
     "appId": "com.ibprep.app",
-    "productName": "IB Prep",
-    "executableName": "IB Prep",
+    "productName": "Superday",
+    "executableName": "Superday",
     "directories": {
       "output": "release"
     },
@@ -78,10 +78,10 @@
       "identity": null,
       "hardenedRuntime": false,
       "icon": "build/icon.icns",
-      "artifactName": "IB-Prep-${version}-${arch}.${ext}"
+      "artifactName": "Superday-${version}-${arch}.${ext}"
     },
     "dmg": {
-      "title": "IB Prep",
+      "title": "Superday",
       "contents": [
         {
           "x": 140,

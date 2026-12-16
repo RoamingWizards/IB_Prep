@@ -1,12 +1,12 @@
-# IB Prep
+# Superday
 
-**Offline investment-banking interview preparation for macOS.** Technical flashcards, deal walks, three-statement and valuation exercises, mental maths, a pen-and-paper LBO, behavioural practice and full mock interviews, with a mastery dashboard and a skill tree that show what to practise next. There is no account and no server: everything runs and stays on your Mac.
+**Offline finance interview preparation for macOS, built around investment-banking interviews.** Technical flashcards, deal walks, three-statement and valuation exercises, mental maths, a pen-and-paper LBO, behavioural practice and full mock interviews, with a mastery dashboard and a skill tree that show what to practise next. There is no account and no server: everything runs and stays on your Mac.
 
 An optional AI assistant is off by default and uses your own provider and key. It can answer questions about an exercise, generate content packs and play the interviewer in a mock. **Teach me**, the ember button in the top right corner of every exercise, opens a tutor that teaches the ideas behind it by asking you questions.
 
 ## Download
 
-**[Download IB Prep 0.2.0 for Apple Silicon (DMG)](https://github.com/RoamingWizards/IB_Prep/releases/download/v0.2.0/IB-Prep-0.2.0-arm64.dmg)** · [Release notes](https://github.com/RoamingWizards/IB_Prep/releases/tag/v0.2.0)
+**[Download Superday 0.2.0 for Apple Silicon (DMG)](https://github.com/RoamingWizards/IB_Prep/releases/download/v0.2.0/Superday-0.2.0-arm64.dmg)** · [Release notes](https://github.com/RoamingWizards/IB_Prep/releases/tag/v0.2.0)
 
 Requires an Apple Silicon Mac (M1 or later) on macOS 13 or newer. Intel Macs are not supported by this build. The repository is currently private, so the link only works while signed in to GitHub with access to it.
 
@@ -16,9 +16,11 @@ Requires an Apple Silicon Mac (M1 or later) on macOS 13 or newer. Intel Macs are
 
 ## Install
 
-1. Open the DMG and drag **IB Prep** onto the **Applications** shortcut.
-2. This release is **not signed or notarised** (see [Status](#status-and-limitations)), so macOS will warn on first launch. Right-click **IB Prep** in Applications, choose **Open**, then **Open** again. If macOS still blocks it, allow it under System Settings → Privacy & Security.
+1. Open the DMG and drag **Superday** onto the **Applications** shortcut.
+2. This release is **not signed or notarised** (see [Status](#status-and-limitations)), so macOS will warn on first launch. Right-click **Superday** in Applications, choose **Open**, then **Open** again. If macOS still blocks it, allow it under System Settings → Privacy & Security.
 3. After that it opens like any other app and works offline.
+
+**Upgrading from IB Prep:** Superday was called IB Prep until version 0.2.0. Install Superday, open it to check your progress is there, then delete the old **IB Prep** app from Applications. Your data stays where it was.
 
 ## What is in it
 
@@ -87,7 +89,7 @@ Content is plain JSON in a documented format ([docs/CONTENT_SCHEMA.md](docs/CONT
 
 ## Your data, backups and privacy
 
-Everything is stored on your Mac, in the app's own storage (`~/Library/Application Support/IB Prep`) as two databases, one for progress and one for imported content, plus a small copy of your theme colours and a file remembering the window position. Nothing is sent anywhere: the desktop app blocks every network request from the page except its own bundled files, and only the React Flow credit link opens in your browser if you click it. The one exception is the optional AI assistant: when you turn it on and use it, the app sends what you asked about to the provider you chose, and nothing else. Replacing the app with a newer version keeps your data; deleting the app does not delete it.
+Everything is stored on your Mac, in the app's own storage (`~/Library/Application Support/IB Prep`, which keeps the app's former name so that updates find your data) as two databases, one for progress and one for imported content, plus a small copy of your theme colours and a file remembering the window position. Nothing is sent anywhere: the desktop app blocks every network request from the page except its own bundled files, and only the React Flow credit link opens in your browser if you click it. The one exception is the optional AI assistant: when you turn it on and use it, the app sends what you asked about to the provider you chose, and nothing else. Replacing the app with a newer version keeps your data; deleting the app does not delete it.
 
 **Settings → Privacy & Data** lets you:
 

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "generatedAt": "2026-12-15T20:39:45.543449+00:00",
-  "title": "Design System: IB Prep",
+  "title": "Design System: Superday",
   "extensions": {
     "colorMeta": {
       "ember": {
@@ -417,7 +417,7 @@
   ],
   "narrative": {
     "northStar": "The Tooled Instrument",
-    "overview": "**Creative North Star: \"The Tooled Instrument\"**\n\nIB Prep looks like a piece of dark, machined test equipment on a desk: an ink ground, graphite panels set into it, and 1px filament hairlines doing the work that shadows and glows do elsewhere. Nothing is lit from behind. The only colour that speaks is ember, and it speaks once per view, at the point where the learner should act next: the current bar in a trend, the active edge of the rail, the selected tab's underline, the recommended concept, the frontier of the Skill Tree, the one solid primary button.\n\nThe density is that of an analytics console. Figures are large and plain (Space Grotesk at 700), their units and axes are small mono annotations, and body copy is quiet Inter. Secondary series are drawn in ash, never in a second hue, so the eye goes to ember first and to the fixed grade colours only where right and wrong are being reported.\n\nEvery colour is derived at run time from four choices (background, panel, accent, text) in `src/lib/theme.ts`. Ember is the default preset; Emerald, Midnight blue, Violet, Amber, Graphite and Light are recolours of the same style, not different styles. Components therefore read theme tokens only, never literal colours. The app keeps its own name, IB Prep, and its own mark: a rising line cut in ink out of a solid accent tile.",
+    "overview": "**Creative North Star: \"The Tooled Instrument\"**\n\nSuperday looks like a piece of dark, machined test equipment on a desk: an ink ground, graphite panels set into it, and 1px filament hairlines doing the work that shadows and glows do elsewhere. Nothing is lit from behind. The only colour that speaks is ember, and it speaks once per view, at the point where the learner should act next: the current bar in a trend, the active edge of the rail, the selected tab's underline, the recommended concept, the frontier of the Skill Tree, the one solid primary button.\n\nThe density is that of an analytics console. Figures are large and plain (Space Grotesk at 700), their units and axes are small mono annotations, and body copy is quiet Inter. Secondary series are drawn in ash, never in a second hue, so the eye goes to ember first and to the fixed grade colours only where right and wrong are being reported.\n\nEvery colour is derived at run time from four choices (background, panel, accent, text) in `src/lib/theme.ts`. Ember is the default preset; Emerald, Midnight blue, Violet, Amber, Graphite and Light are recolours of the same style, not different styles. Components therefore read theme tokens only, never literal colours. The app keeps its own name, Superday, and its own mark: a rising line cut in ink out of a solid accent tile.",
     "keyCharacteristics": [
       "Ink ground, graphite panels, slate insets; two surface steps and nothing more.",
       "1px hairlines for all separation; no shadows, glows, gradients or halos.",
@@ -471,7 +471,7 @@
       "**Do** set page titles in uppercase Space Grotesk 700, figures in Space Grotesk with tabular numbers, and units, axes, labels and tags in JetBrains Mono.",
       "**Do** use the fixed grade colours for right, wrong and mastery levels, with the level also written out.",
       "**Do** give every movement a reduced-motion fade.",
-      "**Do** keep the IB Prep name and the ember-tile rising-line mark."
+      "**Do** keep the Superday name and the ember-tile rising-line mark."
     ],
     "donts": [
       "**Don't** use drop shadows, glows, halos, blurred backdrops or gradient fills.",

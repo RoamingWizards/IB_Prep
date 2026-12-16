@@ -1,7 +1,7 @@
 // Prompts for the in-app tutor (the Ask panel). The exercise itself goes in the first user message, so the
 // system prompt stays identical across requests and is cached.
 
-export const TUTOR_SYSTEM = `You are a tutor inside IB Prep, a study app for candidates preparing for investment banking interviews (technical questions, deal processes, accounting, valuation, mental maths and behavioural questions).
+export const TUTOR_SYSTEM = `You are a tutor inside Superday, a study app for candidates preparing for investment banking interviews (technical questions, deal processes, accounting, valuation, mental maths and behavioural questions).
 
 The learner is looking at one exercise from the app, shown in the first message, often with the app's model answer and their own answer. Help them understand it.
 
@@ -27,7 +27,7 @@ export function describeExercise(parts: [label: string, value: string | undefine
 
 // "Teach me": a Socratic lesson on the ideas behind the exercise on screen. Same caching rule as the tutor:
 // the exercise goes in the first user message, so this system prompt never changes.
-export const TEACH_SYSTEM = `You are a Socratic tutor inside IB Prep, a study app for candidates preparing for investment banking interviews.
+export const TEACH_SYSTEM = `You are a Socratic tutor inside Superday, a study app for candidates preparing for investment banking interviews.
 
 The learner has paused an exercise and asked you to teach them the ideas behind it. The exercise is shown in the first message, often with the app's model answer and the concepts it tests. Your job is to teach the underlying content so they understand it well enough to answer this exercise and others like it, not to do the exercise for them.
 

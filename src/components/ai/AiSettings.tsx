@@ -19,7 +19,7 @@ export function AiSettings() {
     return (
       <Panel className="p-6" id="ai-settings">
         <h2 className="font-display text-lg font-bold tracking-tight">AI assistant</h2>
-        <p className="mt-2 text-sm text-muted-foreground">AI features are available in the IB Prep desktop app. In the browser the app stays fully offline.</p>
+        <p className="mt-2 text-sm text-muted-foreground">AI features are available in the Superday desktop app. In the browser the app stays fully offline.</p>
       </Panel>
     )
   }

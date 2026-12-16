@@ -37,14 +37,14 @@ export interface HelpModeInfo {
 }
 
 export const HELP_MODES: HelpModeInfo[] = [
-  { id: "questions", label: "Questions (flashcards)", collections: "questions", file: "ib-prep-example-questions.json" },
-  { id: "scenarios", label: "Scenarios (flashcards)", collections: "scenarios", file: "ib-prep-example-scenarios.json" },
-  { id: "deal-walks", label: "Deal Walks", collections: "multipleChoice and processes", file: "ib-prep-example-deal-walks.json" },
-  { id: "three-statements", label: "Three Statements", collections: "threeStatementExercises", file: "ib-prep-example-three-statements.json" },
-  { id: "valuation", label: "Valuation Builder", collections: "valuationExercises", file: "ib-prep-example-valuation.json" },
-  { id: "quick-maths", label: "Quick Maths", collections: "quickMathQuestions", file: "ib-prep-example-quick-maths.json" },
-  { id: "behavioural", label: "Behavioural", collections: "behaviouralQuestions", file: "ib-prep-example-behavioural.json" },
-  { id: "concepts", label: "Concepts and Skill Tree", collections: "concepts", file: "ib-prep-example-concepts.json" },
+  { id: "questions", label: "Questions (flashcards)", collections: "questions", file: "superday-example-questions.json" },
+  { id: "scenarios", label: "Scenarios (flashcards)", collections: "scenarios", file: "superday-example-scenarios.json" },
+  { id: "deal-walks", label: "Deal Walks", collections: "multipleChoice and processes", file: "superday-example-deal-walks.json" },
+  { id: "three-statements", label: "Three Statements", collections: "threeStatementExercises", file: "superday-example-three-statements.json" },
+  { id: "valuation", label: "Valuation Builder", collections: "valuationExercises", file: "superday-example-valuation.json" },
+  { id: "quick-maths", label: "Quick Maths", collections: "quickMathQuestions", file: "superday-example-quick-maths.json" },
+  { id: "behavioural", label: "Behavioural", collections: "behaviouralQuestions", file: "superday-example-behavioural.json" },
+  { id: "concepts", label: "Concepts and Skill Tree", collections: "concepts", file: "superday-example-concepts.json" },
 ]
 
 export interface ConceptRef {
@@ -57,7 +57,7 @@ const list = (items: string[]) => items.map((i) => `- ${i}`).join("\n")
 // ---- Shared sections ----
 
 function general(conceptLines: string, collections: string): string {
-  return `You are helping me prepare a content pack for IB Prep, an offline investment-banking study app. Produce ONE JSON file that the app can import.
+  return `You are helping me prepare a content pack for Superday, an offline investment-banking study app. Produce ONE JSON file that the app can import.
 
 OUTPUT RULES
 ${list([

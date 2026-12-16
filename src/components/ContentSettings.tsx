@@ -115,7 +115,7 @@ export function ContentSettings() {
     const url = URL.createObjectURL(blob)
     const link = document.createElement("a")
     link.href = url
-    link.download = `ib-prep-content-${pack.contentVersion.replace(/[^a-z0-9._-]+/gi, "-")}.json`
+    link.download = `superday-content-${pack.contentVersion.replace(/[^a-z0-9._-]+/gi, "-")}.json`
     document.body.append(link)
     link.click()
     link.remove()

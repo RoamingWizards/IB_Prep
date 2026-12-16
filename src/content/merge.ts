@@ -191,7 +191,7 @@ export function bankToPack(bank: Bank, contentVersion: string, exportedAt: strin
   return {
     schemaVersion: 1,
     contentVersion,
-    title: "IB Prep content bank",
+    title: "Superday content bank",
     exportedAt,
     concepts: bank.concepts,
     questions: bank.questions,

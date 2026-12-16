@@ -1,5 +1,5 @@
 ---
-name: IB Prep
+name: Superday
 description: Offline interview-prep instrument for investment-banking candidates; dark, tooled, one ember mark per view.
 colors:
   ember: "#f65a1a"
@@ -126,17 +126,17 @@ components:
     padding: "0 10px"
 ---
 
-# Design System: IB Prep
+# Design System: Superday
 
 ## Overview
 
 **Creative North Star: "The Tooled Instrument"**
 
-IB Prep looks like a piece of dark, machined test equipment on a desk: an ink ground, graphite panels set into it, and 1px filament hairlines doing the work that shadows and glows do elsewhere. Nothing is lit from behind. The only colour that speaks is ember, and it speaks once per view, at the point where the learner should act next: the current bar in a trend, the active edge of the rail, the selected tab's underline, the recommended concept, the frontier of the Skill Tree, the one solid primary button.
+Superday looks like a piece of dark, machined test equipment on a desk: an ink ground, graphite panels set into it, and 1px filament hairlines doing the work that shadows and glows do elsewhere. Nothing is lit from behind. The only colour that speaks is ember, and it speaks once per view, at the point where the learner should act next: the current bar in a trend, the active edge of the rail, the selected tab's underline, the recommended concept, the frontier of the Skill Tree, the one solid primary button.
 
 The density is that of an analytics console. Figures are large and plain (Space Grotesk at 700), their units and axes are small mono annotations, and body copy is quiet Inter. Secondary series are drawn in ash, never in a second hue, so the eye goes to ember first and to the fixed grade colours only where right and wrong are being reported.
 
-Every colour is derived at run time from four choices (background, panel, accent, text) in `src/lib/theme.ts`. Ember is the default preset; Emerald, Midnight blue, Violet, Amber, Graphite and Light are recolours of the same style, not different styles. Components therefore read theme tokens only, never literal colours. The app keeps its own name, IB Prep, and its own mark: a rising line cut in ink out of a solid accent tile.
+Every colour is derived at run time from four choices (background, panel, accent, text) in `src/lib/theme.ts`. Ember is the default preset; Emerald, Midnight blue, Violet, Amber, Graphite and Light are recolours of the same style, not different styles. Components therefore read theme tokens only, never literal colours. The app keeps its own name, Superday, and its own mark: a rising line cut in ink out of a solid accent tile.
 
 **Key Characteristics:**
 - Ink ground, graphite panels, slate insets; two surface steps and nothing more.
@@ -264,7 +264,7 @@ Hand-written SVG, no library. Gridlines are filament, axis text is mono in ash.
 Slate rows with a hairline border, a 28px mono letter marker with 2px corners, and 15px body text. Hover lifts the border to bone 30%; selected is ember border at 85% with an 8% wash; after submitting, correct and wrong take the easy and again colours with a 12% wash, and the rest dim to 55%.
 
 ### Navigation
-- **Rail:** ink column, 40px items with an 18px line icon and 0.875rem label in ash. Hover gives a slate fill and bone text. The active item has a slate fill, bone text at weight 500 and a 2px ember edge on its left. Collapsing narrows to icons only; the wordmark (logo plus "IB Prep" in Space Grotesk 700) shows only when open.
+- **Rail:** ink column, 40px items with an 18px line icon and 0.875rem label in ash. Hover gives a slate fill and bone text. The active item has a slate fill, bone text at weight 500 and a 2px ember edge on its left. Collapsing narrows to icons only; the wordmark (logo plus "Superday" in Space Grotesk 700) shows only when open.
 - **Tabs:** text tabs over a hairline; the selected or hovered tab gets a 2px ember underline.
 - **Segmented control:** mono uppercase options in ash; the selected one gains a slate fill, a hairline border and bone text.
 
@@ -281,7 +281,7 @@ The tree sits straight on the page with no frame. Concepts are 60px circular bub
 - **Do** set page titles in uppercase Space Grotesk 700, figures in Space Grotesk with tabular numbers, and units, axes, labels and tags in JetBrains Mono.
 - **Do** use the fixed grade colours for right, wrong and mastery levels, with the level also written out.
 - **Do** give every movement a reduced-motion fade.
-- **Do** keep the IB Prep name and the ember-tile rising-line mark.
+- **Do** keep the Superday name and the ember-tile rising-line mark.
 
 ### Don't:
 - **Don't** use drop shadows, glows, halos, blurred backdrops or gradient fills.

@@ -1,4 +1,4 @@
-// Electron shell for IB Prep. It only loads the bundled production files (dist/) through a private app:// scheme and
+// Electron shell for Superday. It only loads the bundled production files (dist/) through a private app:// scheme and
 // refuses every other network request from the page. All study logic stays in the web app. The one exception to
 // "offline" is the optional AI feature (ai.mjs): when the learner sets up their own provider, the main process (not
 // the page) talks to that provider only.
@@ -16,9 +16,10 @@ const ORIGIN = `${SCHEME}://${HOST}`
 /** Links the app may open in the system browser: only the React Flow attribution link. Nothing else leaves the app. */
 const EXTERNAL_ALLOWED = new Set(["https://reactflow.dev"])
 
-// A stable name fixes the storage location (~/Library/Application Support/IB Prep), so replacing the app keeps data.
-app.setName("IB Prep")
-if (process.env.IB_PREP_USER_DATA) app.setPath("userData", process.env.IB_PREP_USER_DATA) // for tests with disposable data only
+// The app was called IB Prep until 0.2.0. Its storage folder keeps that name (~/Library/Application Support/IB Prep)
+// so that installing Superday over it keeps every user's data; never change this path.
+app.setName("Superday")
+app.setPath("userData", process.env.IB_PREP_USER_DATA || path.join(app.getPath("appData"), "IB Prep")) // the variable is for tests with disposable data only
 
 protocol.registerSchemesAsPrivileged([{ scheme: SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true } }])
 
@@ -75,7 +76,7 @@ function createWindow() {
     minWidth: 900,
     minHeight: 600,
     backgroundColor: "#07100d",
-    title: "IB Prep",
+    title: "Superday",
     show: false,
     webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true, spellcheck: false, preload: path.join(here, "preload.cjs") },
   })

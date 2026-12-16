@@ -140,7 +140,7 @@ export default function App() {
           {menuOpen && (
             <span className="flex items-center gap-2.5">
               <Logo className="size-7 shrink-0" />
-              <span className="font-display text-[0.9375rem] font-bold tracking-tight">IB Prep</span>
+              <span className="font-display text-[0.9375rem] font-bold tracking-tight">Superday</span>
             </span>
           )}
           <button

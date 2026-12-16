@@ -7,7 +7,7 @@ related_targets: []
 
 # App shell and every study screen
 
-Scope: the whole IB Prep app (shell, Dashboard, study modes, Skill Tree, History, Settings). Mode: Operate.
+Scope: the whole Superday app (shell, Dashboard, study modes, Skill Tree, History, Settings). Mode: Operate.
 Audience and job: IB candidates practising alone at a desk; find what to practise, practise it, see evidence.
 Constraints: offline (self-hosted fonts only), theme tokens only so Settings → Appearance can recolour, presets kept as recolours of this style, own name and logo restyled.
 

@@ -44,14 +44,14 @@ export const NOTICE_SECTIONS: NoticeSection[] = [
     id: "local",
     heading: "What is stored on your device",
     paragraphs: [
-      s("IB Prep works offline unless you turn on the optional AI assistant in the desktop app (see Network activity). There are no accounts and no sign-in. Everything you create is stored in your browser's own storage on this device, in two IndexedDB databases and one small local copy of your colours:"),
+      s("Superday works offline unless you turn on the optional AI assistant in the desktop app (see Network activity). There are no accounts and no sign-in. Everything you create is stored in your browser's own storage on this device, in two IndexedDB databases and one small local copy of your colours:"),
     ],
     items: [
       s(`Database "ib-prep-progress": ${PROGRESS_STORES.filter((x) => !x.keyValue).length} stores holding your study results, unfinished drafts, mock interviews and Paper LBO attempts, your flags and notes, Behavioural answers, practice sessions and reflections, your own Behavioural questions, and a key-value store of settings (keybinds, appearance, filters, menu state, which attempt was open and the Quick Maths game scoreboard).`),
       s(`Database "ib-prep-content": ${CONTENT_STORES.filter((x) => !x.keyValue).length} stores holding content you imported (concepts, questions, exercises) and a log of imports. The content that ships with the app is not stored here.`),
       s(`Local storage item "${THEME_MIRROR_KEY}": a copy of your four chosen colours, so the app can paint them straight away.`),
       s("Nothing else: no cookies, no session storage, no cache storage and no service worker were found."),
-      s("In the Mac desktop app the same data is kept in the app's own storage folder (Application Support, under \"IB Prep\") instead of a browser profile, together with a small file remembering the window size and position. It is separate from any browser copy."),
+      s("In the Mac desktop app the same data is kept in the app's own storage folder (Application Support, under \"Superday\") instead of a browser profile, together with a small file remembering the window size and position. It is separate from any browser copy."),
       s("If you set up the optional AI assistant, the desktop app also keeps your AI settings (provider, model and service address) in a file in that folder, and your API key encrypted with the Mac's Keychain. Neither is included in backups. Removing the key in Settings → AI deletes it."),
     ],
   },

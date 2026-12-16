@@ -66,7 +66,7 @@ export function PrivacyData() {
     setNote(null)
     try {
       const backup = await createBackup()
-      save(JSON.stringify(backup) + "\n", `ib-prep-backup-${stamp()}.json`)
+      save(JSON.stringify(backup) + "\n", `superday-backup-${stamp()}.json`)
       const records = Object.values(backup.counts.progress).reduce((a, b) => a + b, 0) + Object.values(backup.counts.content).reduce((a, b) => a + b, 0)
       setNote(`Backup saved: ${records.toLocaleString()} records, made ${when.format(new Date(backup.createdAt))}. It is a plain file that includes your answers; keep it somewhere you trust.`)
     } catch (err) {
@@ -312,7 +312,7 @@ export function PrivacyData() {
             </p>
             <p className="mt-1 text-sm text-muted-foreground">Reason: {restore.message}</p>
             {restore.emergency && (
-              <GlowButton tone="blue" className="mt-3 h-9 gap-2 px-3 text-sm" onClick={() => save(JSON.stringify(restore.emergency) + "\n", `ib-prep-emergency-copy-${stamp()}.json`)} data-testid="emergency-download">
+              <GlowButton tone="blue" className="mt-3 h-9 gap-2 px-3 text-sm" onClick={() => save(JSON.stringify(restore.emergency) + "\n", `superday-emergency-copy-${stamp()}.json`)} data-testid="emergency-download">
                 <Download className="size-4" aria-hidden />
                 Save the emergency copy of my previous data
               </GlowButton>
