@@ -274,3 +274,37 @@ export function buildInstructions(mode: HelpMode, concepts: readonly ConceptRef[
   const lines = concepts.map((c) => `${c.id}: ${c.name}`).join("\n")
   return wrap(info, lines, SPECS[mode], exampleJson)
 }
+
+/**
+ * The same rules, format and example as `buildInstructions`, written as the system prompt for the in-app
+ * generator (Settings → Content → Generate with AI). Every new ID carries `ai-<tag>-` after its prefix, so
+ * generated items never replace existing ones by accident. `categories` are the topic names already in use.
+ */
+export function buildGeneratorSystem(mode: HelpMode, concepts: readonly ConceptRef[], exampleJson: string, tag: string, categories: readonly string[]): string {
+  const info = HELP_MODES.find((m) => m.id === mode)!
+  const lines = concepts.map((c) => `${c.id}: ${c.name}`).join("\n")
+  return `${general(lines, info.collections)}
+
+${SPECS[mode].trim()}
+
+EXAMPLE OF A VALID PACK (it passes the app's validator; follow its structure, not its topic)
+${exampleJson.trim()}
+
+RULES FOR THIS APP'S GENERATOR
+${list([
+  `Every new item's ID must start with its type prefix followed by "ai-${tag}-", for example "q-ai-${tag}-lbo-returns-1" or "c-ai-${tag}-credit-spreads". Never reuse an existing ID.`,
+  `Set "title" to a short name for the pack, and "contentVersion" to "ai-${tag}".`,
+  categories.length ? `Topic names already in use (reuse the exact spelling when one fits): ${categories.join("; ")}.` : "Choose clear, consistently capitalised category and subcategory names.",
+  "Write in British English.",
+  "Pitch the content at a candidate preparing for investment banking interviews.",
+])}
+
+BEFORE YOU REPLY, CHECK
+${list([
+  "The reply is a single JSON object with no code fences and no extra text.",
+  "Every ID has the right prefix, is lowercase kebab-case and is unique.",
+  "Every reference points at something defined in the file or in the concept list above.",
+  "Every required field is present, with the right type and within the stated limits.",
+  "Every figure is arithmetically correct.",
+])}`
+}

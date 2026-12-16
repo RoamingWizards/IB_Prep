@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react"
-import { Panel, GlowButton } from "@/components/kit"
+import { Catalogue, Panel, GlowButton } from "@/components/kit"
 import { ThreeStatementsRunner } from "@/components/ThreeStatementsRunner"
 import { useContent } from "@/content/contentContext"
 import type { ThreeStatementExercise } from "@/content/types"
@@ -12,9 +12,10 @@ import {
   type StatementAttempt,
 } from "@/lib/db"
 import { figureRows, initialEntries } from "@/lib/threeStatements"
+import { gbDate } from "@/lib/dates"
 
 const CURRENT_KEY = "threeStatements:current"
-const fmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
+const fmt = gbDate({ day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
 
 function newAttempt(exercise: ThreeStatementExercise): StatementAttempt {
   const now = Date.now()
@@ -30,7 +31,7 @@ function newAttempt(exercise: ThreeStatementExercise): StatementAttempt {
   }
 }
 
-export function ThreeStatementsView() {
+export function ThreeStatementsView({ focusId }: { focusId?: string | null } = {}) {
   const { bank } = useContent()
   const [attempts, setAttempts] = useState<StatementAttempt[] | null>(null)
   const [open, setOpen] = useState<{ attempt: StatementAttempt; persisted: boolean } | null>(null)
@@ -91,11 +92,11 @@ export function ThreeStatementsView() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6" data-testid="statements-selector">
+    <div className="flex w-full flex-1 flex-col gap-6" data-testid="statements-selector">
       <div>
-        <h1 className="font-serif text-2xl font-semibold">Three Statements</h1>
+        <h1 className="page-title">Three Statements</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Update the income statement, cash flow statement and balance sheet for a change, then check your figures.
+          Work out how one change flows through the income statement, cash flow statement and balance sheet, then check your figures.
         </p>
       </div>
 
@@ -106,8 +107,8 @@ export function ThreeStatementsView() {
           </p>
         </Panel>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
-          {bank.threeStatementExercises.map((exercise) => {
+        <Catalogue items={bank.threeStatementExercises} keyOf={(x) => x.id} topicOf={(x) => x.subcategory} focusId={focusId} noun="exercises">
+          {(exercise) => {
             const mine = attempts.filter((a) => a.exerciseId === exercise.id)
             const latest = mine[0] // newest first
             const submitted = mine.find((a) => a.status === "submitted")
@@ -117,7 +118,7 @@ export function ThreeStatementsView() {
                 <p className="text-sm text-muted-foreground">
                   {exercise.category} · {exercise.subcategory}
                 </p>
-                <h2 className="mt-1 font-serif text-xl font-semibold">{exercise.title}</h2>
+                <h2 className="mt-1 font-display text-xl font-semibold">{exercise.title}</h2>
                 <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{exercise.instructions[0]}</p>
                 <p className="mt-3 text-sm text-muted-foreground" data-testid="exercise-status">
                   {exercise.statements.length} statements · {figures} figures · {exercise.steps.length} solution steps
@@ -127,10 +128,10 @@ export function ThreeStatementsView() {
                       ? ` · Last attempt ${latest.grade.correctFigures} of ${latest.grade.totalFigures} correct (${fmt.format(latest.submittedAt ?? latest.updatedAt)})`
                       : ""}
                 </p>
-                <div className="mt-5 flex flex-wrap gap-3">
+                <div className="mt-auto flex flex-wrap gap-3 pt-5">
                   {latest?.status === "draft" ? (
                     <>
-                      <GlowButton tone="blue" solid className="h-10 px-4 text-sm" onClick={() => show(latest)} data-testid="exercise-resume">
+                      <GlowButton tone="blue" className="h-10 px-4 text-sm hover:!border-primary hover:!text-primary" onClick={() => show(latest)} data-testid="exercise-resume">
                         Resume
                       </GlowButton>
                       <GlowButton className="h-10 px-4 text-sm" onClick={() => void begin(exercise)} data-testid="exercise-restart">
@@ -139,7 +140,7 @@ export function ThreeStatementsView() {
                     </>
                   ) : submitted ? (
                     <>
-                      <GlowButton tone="blue" solid className="h-10 px-4 text-sm" onClick={() => show(submitted)} data-testid="exercise-view">
+                      <GlowButton tone="blue" className="h-10 px-4 text-sm hover:!border-primary hover:!text-primary" onClick={() => show(submitted)} data-testid="exercise-view">
                         View results
                       </GlowButton>
                       <GlowButton className="h-10 px-4 text-sm" onClick={() => void begin(exercise)} data-testid="exercise-retry">
@@ -147,15 +148,15 @@ export function ThreeStatementsView() {
                       </GlowButton>
                     </>
                   ) : (
-                    <GlowButton tone="blue" solid className="h-10 px-4 text-sm" onClick={() => void begin(exercise)} data-testid="exercise-start">
+                    <GlowButton tone="blue" className="h-10 px-4 text-sm hover:!border-primary hover:!text-primary" onClick={() => void begin(exercise)} data-testid="exercise-start">
                       Start
                     </GlowButton>
                   )}
                 </div>
               </Panel>
             )
-          })}
-        </div>
+          }}
+        </Catalogue>
       )}
     </div>
   )

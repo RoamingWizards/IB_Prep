@@ -49,7 +49,7 @@ export function GroupedBars({ labels, series, height = 190, label }: Props) {
                 const v = s.values[i]
                 const bx = gx - (series.length * bar) / 2 + k * bar + 1
                 const bh = y(0) - y(v)
-                return v > 0 ? <rect key={s.name} x={bx} y={y(v)} width={bar - 2} height={bh} rx="3" fill={s.color} opacity={k === 0 ? 1 : 0.55} /> : null
+                return v > 0 ? <rect key={s.name} x={bx} y={y(v)} width={bar - 2} height={bh} fill={s.color} /> : null
               })}
             </g>
           )

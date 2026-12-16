@@ -1,4 +1,3 @@
-import { alpha } from "./colour"
 
 export interface Segment {
   label: string
@@ -43,7 +42,6 @@ export function Doughnut({ segments, centerLabel, centerValue, size = 168 }: Pro
                 strokeDasharray={`${dash} ${c - dash}`}
                 strokeDashoffset={-offset}
                 transform={`rotate(-90 ${size / 2} ${size / 2})`}
-                style={{ filter: `drop-shadow(0 0 4px ${alpha(s.color, 40)})` }}
               />
             )
             offset += length
@@ -51,8 +49,8 @@ export function Doughnut({ segments, centerLabel, centerValue, size = 168 }: Pro
           })}
       </svg>
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-xs text-muted-foreground">{centerLabel}</span>
-        <span className="text-2xl font-semibold tabular-nums">{centerValue}</span>
+        <span className="mono-label">{centerLabel}</span>
+        <span className="font-display text-3xl font-bold tabular-nums">{centerValue}</span>
       </div>
     </div>
   )

@@ -7,8 +7,9 @@ import { knownIds } from "@/content/merge"
 import { DELETE_SCOPES, validateBackup, type BackupFile, type DeleteScope } from "@/lib/backup"
 import { countEverything, createBackup, DeleteError, deleteData, groupCountsOf, previewDeletion, restoreBackup, RestoreError } from "@/lib/backupData"
 import { cn } from "@/lib/utils"
+import { gbDate } from "@/lib/dates"
 
-const when = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })
+const when = gbDate({ day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })
 const kb = (n: number) => (n >= 1_048_576 ? `${(n / 1_048_576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`)
 /** After a restore or a deletion the app reloads so every screen reads the data as it now is. */
 const RELOAD_DELAY_MS = 2200
@@ -149,13 +150,13 @@ export function PrivacyData() {
 
   return (
     <Panel className="p-6" id="privacy-data" data-testid="privacy-settings">
-      <h2 className="text-lg font-medium">Privacy &amp; Data</h2>
-      <p className="mt-1 max-w-[75ch] text-sm text-muted-foreground">
-        Everything stays on this device. The app has no accounts and sends nothing anywhere. This section shows what is stored, lets you back it up and restore it, and lets you delete it. The{" "}
+      <h2 className="font-display text-lg font-bold tracking-tight">Privacy &amp; Data</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Everything stays on this device. The app has no accounts and sends nothing anywhere, unless you turn on the optional AI assistant in the desktop app, which sends only what you ask about to the provider you choose. This section shows what is stored, lets you back it up and restore it, and lets you delete it. The{" "}
         <a href="#privacy-notice" className="underline underline-offset-2 hover:text-foreground">
           Privacy &amp; Data notice
         </a>{" "}
-        is below.
+        has its own tab.
       </p>
 
       <section className="mt-5" aria-labelledby="stored-heading" data-testid="stored-summary">
@@ -164,7 +165,7 @@ export function PrivacyData() {
         </h3>
         {usage ? (
           <>
-            <ul className="mt-2 divide-y divide-white/[0.06] rounded-xl border border-white/[0.07]">
+            <ul className="mt-2 divide-y divide-[var(--hairline)] rounded-sm border border-[var(--hairline)]">
               {usage.rows.map((r) => (
                 <li key={r.label} className="flex items-baseline justify-between gap-4 px-4 py-2 text-sm">
                   <span>{r.label}</span>
@@ -184,11 +185,11 @@ export function PrivacyData() {
         )}
       </section>
 
-      <section className="mt-6 border-t border-white/[0.07] pt-5" aria-labelledby="backup-heading" data-testid="backup-section">
+      <section className="mt-6 border-t border-[var(--hairline)] pt-5" aria-labelledby="backup-heading" data-testid="backup-section">
         <h3 id="backup-heading" className="text-sm font-medium">
           Backup and restore
         </h3>
-        <p className="mt-1 max-w-[75ch] text-sm text-muted-foreground">
+        <p className="mt-1 text-sm text-muted-foreground">
           A backup is one file with everything: imported content, all progress and History, unfinished drafts, Behavioural answers and settings. It is a plain, unencrypted file, so keep it somewhere you trust.
         </p>
         <div className="mt-3 flex flex-wrap gap-3">
@@ -214,7 +215,7 @@ export function PrivacyData() {
           </p>
         )}
         {restore.kind === "rejected" && (
-          <div role="alert" className="mt-4 rounded-xl border border-destructive/40 bg-destructive/10 p-4" data-testid="restore-rejected">
+          <div role="alert" className="mt-4 rounded-sm border border-destructive/40 bg-destructive/10 p-4" data-testid="restore-rejected">
             <h4 className="font-medium">This file cannot be restored: {restore.name}</h4>
             <p className="mt-1 text-sm">Nothing was changed. Your current data is untouched.</p>
             <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
@@ -228,14 +229,14 @@ export function PrivacyData() {
           </div>
         )}
         {restore.kind === "preview" && (
-          <div className="mt-4 space-y-4 rounded-xl border border-white/10 bg-black/15 p-4" data-testid="restore-preview">
+          <div className="mt-4 space-y-4 rounded-sm border border-[var(--hairline)] bg-[var(--inset)] p-4" data-testid="restore-preview">
             <div>
               <h4 className="font-medium">Backup checked: {restore.name}</h4>
               <p className="mt-1 text-sm text-muted-foreground">
                 Made {when.format(new Date(restore.createdAt))}. The file is complete and has not been changed since it was made.
               </p>
             </div>
-            <div role="alert" className="flex items-start gap-2 rounded-lg border border-grade-hard/40 bg-grade-hard/10 p-3 text-sm">
+            <div role="alert" className="flex items-start gap-2 rounded-sm border border-grade-hard/40 bg-grade-hard/10 p-3 text-sm">
               <ShieldAlert className="mt-0.5 size-4 shrink-0 text-grade-hard" aria-hidden />
               <p>
                 <strong>Restoring replaces everything on this device with the backup.</strong> Anything below that is not in the backup will be removed, even if you have more of it now. Unfinished drafts, answers and settings are replaced too.
@@ -256,7 +257,7 @@ export function PrivacyData() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.06]">
+              <tbody className="divide-y divide-[var(--hairline)]">
                 {restore.rows.map((r) => (
                   <tr key={r.id} data-testid="restore-row" data-group={r.id}>
                     <th scope="row" className="py-2 pr-3 text-left font-normal">
@@ -304,7 +305,7 @@ export function PrivacyData() {
           </p>
         )}
         {restore.kind === "failed" && (
-          <div role="alert" className="mt-4 rounded-xl border border-destructive/40 bg-destructive/10 p-4" data-testid="restore-failed">
+          <div role="alert" className="mt-4 rounded-sm border border-destructive/40 bg-destructive/10 p-4" data-testid="restore-failed">
             <h4 className="font-medium">The restore failed</h4>
             <p className="mt-1 text-sm" data-testid="restore-failed-state">
               {restore.rolledBack ? "Your previous data was kept: nothing was lost or changed." : "Your previous data could not be put back automatically. Save the emergency copy below before doing anything else."}
@@ -323,16 +324,16 @@ export function PrivacyData() {
         )}
       </section>
 
-      <section className="mt-6 border-t border-white/[0.07] pt-5" aria-labelledby="delete-heading" data-testid="delete-section">
+      <section className="mt-6 border-t border-[var(--hairline)] pt-5" aria-labelledby="delete-heading" data-testid="delete-section">
         <h3 id="delete-heading" className="text-sm font-medium">
           Delete data
         </h3>
-        <p className="mt-1 max-w-[75ch] text-sm text-muted-foreground">Each button removes a different, clearly stated part of your data. Deleting cannot be undone, so download a backup first if you might want it back.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Each button removes a different, clearly stated part of your data. Deleting cannot be undone, so download a backup first if you might want it back.</p>
         <ul className="mt-3 space-y-3">
           {DELETE_SCOPES.map((s) => (
-            <li key={s.id} className="rounded-xl border border-white/[0.08] p-4" data-testid="delete-row" data-scope={s.id}>
+            <li key={s.id} className="rounded-sm border border-[var(--hairline)] p-4" data-testid="delete-row" data-scope={s.id}>
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0 max-w-[60ch]">
+                <div className="min-w-0">
                   <h4 className="font-medium">{s.title.replace("Delete ", "")}</h4>
                   <p className="mt-1 text-sm text-muted-foreground">Removes: {s.removes.join("; ")}.</p>
                   <p className="mt-1 text-sm text-muted-foreground">Keeps: {s.keeps.join("; ")}.</p>
@@ -343,7 +344,7 @@ export function PrivacyData() {
                 </GlowButton>
               </div>
               {scope?.id === s.id && (
-                <div role="alertdialog" aria-label={`Confirm: ${s.title}`} className="mt-4 space-y-3 rounded-lg border border-destructive/40 bg-destructive/10 p-4" data-testid="delete-confirm">
+                <div role="alertdialog" aria-label={`Confirm: ${s.title}`} className="mt-4 space-y-3 rounded-sm border border-destructive/40 bg-destructive/10 p-4" data-testid="delete-confirm">
                   <p className="text-sm font-medium">This will permanently remove:</p>
                   <ul className="list-disc space-y-1 pl-5 text-sm">
                     {s.removes.map((r) => (

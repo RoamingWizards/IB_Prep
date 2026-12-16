@@ -6,6 +6,7 @@ import { addBehaviouralSession, type BehaviouralNote, type BehaviouralSession } 
 import { useKeybinds, useShortcutHandlers } from "@/lib/keybindsContext"
 import { bulletLines, formatClock, type Outcome, type Question } from "@/lib/behavioural"
 import { cn } from "@/lib/utils"
+import { useTeachMe } from "@/lib/teachMe"
 
 const MAX_REFLECTION = 500
 
@@ -64,6 +65,15 @@ interface Props {
 
 /** Practise one question: the question first, optional timing, notes and checklist on request, then an honest self-rating. */
 export function PracticePanel({ question, note, onRecorded }: Props) {
+  useTeachMe({
+    title: question.title,
+    parts: [
+      ["Behavioural interview question", question.prompt],
+      ["Category", question.category],
+      ["The app's guidance", question.guidance?.join("\n\n")],
+      ["Suggested structure", question.framework?.name],
+    ],
+  })
   const { label } = useKeybinds()
   const clock = useStopwatch()
   const [timed, setTimed] = useState(false)
@@ -145,13 +155,14 @@ export function PracticePanel({ question, note, onRecorded }: Props) {
   }
 
   return (
-    <div className="space-y-4" data-testid="practice-panel">
-      <div className="study-card px-6 py-8 sm:px-10">
+    <div className="flex flex-1 flex-col gap-4" data-testid="practice-panel">
+      {/* The question card takes the spare height. */}
+      <div className="study-card flex-1 px-6 py-8 sm:px-10">
         <p className="text-sm text-muted-foreground">
           {question.category}
           {question.firm ? ` · ${question.firm}` : ""}
         </p>
-        <p className="mt-3 font-serif text-[clamp(1.5rem,2.4vw,2.25rem)] leading-[1.25] font-semibold" data-testid="practice-prompt">
+        <p className="mt-3 font-display text-[clamp(1.5rem,2.4vw,2.25rem)] leading-[1.25] font-semibold" data-testid="practice-prompt">
           {question.prompt}
         </p>
         <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -206,7 +217,7 @@ export function PracticePanel({ question, note, onRecorded }: Props) {
               {note && note.answer.trim() !== "" && (
                 <details className="mt-3 text-sm">
                   <summary className="cursor-pointer text-muted-foreground select-none">Full answer</summary>
-                  <p className="mt-2 max-w-[70ch] whitespace-pre-wrap leading-relaxed text-foreground/90" data-testid="notes-answer">
+                  <p className="mt-2 whitespace-pre-wrap leading-relaxed text-foreground/90" data-testid="notes-answer">
                     {note.answer}
                   </p>
                 </details>
@@ -261,9 +272,9 @@ export function PracticePanel({ question, note, onRecorded }: Props) {
           </div>
         ) : !finishing ? (
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-muted-foreground">When you have said your answer out loud, finish and rate how it went.</p>
+            <p className="text-sm text-muted-foreground">Once you've read your answer out loud, click "Finished" and rate your response.</p>
             <GlowButton tone="blue" solid className="h-10 px-5 text-sm" onClick={() => (clock.stop(), setFinishing(true))} data-testid="finish-practice">
-              Finish practice
+              Finished
             </GlowButton>
           </div>
         ) : (
@@ -281,7 +292,7 @@ export function PracticePanel({ question, note, onRecorded }: Props) {
                     onClick={() => setOutcome(o)}
                     onMouseUp={(e) => e.currentTarget.blur()}
                     className={cn(
-                      "h-11 flex-1 rounded-xl border px-4 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      "h-11 flex-1 rounded-sm border px-4 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       o === "ready" ? "border-grade-easy/30 text-grade-easy hover:bg-grade-easy/10" : "border-grade-hard/30 text-grade-hard hover:bg-grade-hard/10",
                       outcome === o && (o === "ready" ? "border-grade-easy bg-grade-easy/15" : "border-grade-hard bg-grade-hard/15"),
                     )}
@@ -293,7 +304,7 @@ export function PracticePanel({ question, note, onRecorded }: Props) {
             </div>
             <div>
               <label htmlFor="bq-reflection" className="mb-1.5 block text-sm text-muted-foreground">
-                Short reflection (optional): what worked, what to change
+                Reflection (optional): what worked and what you would change
               </label>
               <textarea id="bq-reflection" className={fieldClass} rows={3} maxLength={MAX_REFLECTION} value={reflection} onChange={(e) => setReflection(e.target.value)} data-testid="reflection-input" />
               <p className="mt-1 text-right text-xs text-muted-foreground tabular-nums">

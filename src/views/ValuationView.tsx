@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react"
-import { GlowButton, Panel } from "@/components/kit"
+import { Catalogue, GlowButton, Panel } from "@/components/kit"
 import { ValuationRunner } from "@/components/ValuationRunner"
 import { useContent } from "@/content/contentContext"
 import type { ValuationExercise } from "@/content/types"
@@ -12,9 +12,10 @@ import {
   type ValuationAttempt,
 } from "@/lib/db"
 import { shuffled } from "@/lib/walks"
+import { gbDate } from "@/lib/dates"
 
 const CURRENT_KEY = "valuation:current"
-const fmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
+const fmt = gbDate({ day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
 
 function newAttempt(exercise: ValuationExercise): ValuationAttempt {
   const now = Date.now()
@@ -32,7 +33,7 @@ function newAttempt(exercise: ValuationExercise): ValuationAttempt {
   }
 }
 
-export function ValuationView() {
+export function ValuationView({ focusId }: { focusId?: string | null } = {}) {
   const { bank } = useContent()
   const [attempts, setAttempts] = useState<ValuationAttempt[] | null>(null)
   const [open, setOpen] = useState<{ attempt: ValuationAttempt; persisted: boolean } | null>(null)
@@ -93,11 +94,11 @@ export function ValuationView() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6" data-testid="valuation-selector">
+    <div className="flex w-full flex-1 flex-col gap-6" data-testid="valuation-selector">
       <div>
-        <h1 className="font-serif text-2xl font-semibold">Valuation Builder</h1>
+        <h1 className="page-title">Valuation Builder</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Choose the steps of a valuation process, arrange them as bubbles and connect what depends on what.
+          Pick the steps of a valuation, put them in order and connect each step to the ones that depend on it.
         </p>
       </div>
 
@@ -108,8 +109,8 @@ export function ValuationView() {
           </p>
         </Panel>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
-          {bank.valuationExercises.map((exercise) => {
+        <Catalogue items={bank.valuationExercises} keyOf={(x) => x.id} topicOf={(x) => x.subcategory} focusId={focusId} noun="exercises">
+          {(exercise) => {
             const mine = attempts.filter((a) => a.exerciseId === exercise.id)
             const latest = mine[0] // newest first
             const submitted = mine.find((a) => a.status === "submitted")
@@ -118,7 +119,7 @@ export function ValuationView() {
                 <p className="text-sm text-muted-foreground">
                   {exercise.category} · {exercise.subcategory}
                 </p>
-                <h2 className="mt-1 font-serif text-xl font-semibold">{exercise.title}</h2>
+                <h2 className="mt-1 font-display text-xl font-semibold">{exercise.title}</h2>
                 <p className="mt-2 line-clamp-3 text-sm text-muted-foreground">{exercise.task}</p>
                 <p className="mt-3 text-sm text-muted-foreground" data-testid="exercise-status">
                   {exercise.steps.length} steps · {exercise.distractors.length} do not belong
@@ -128,10 +129,10 @@ export function ValuationView() {
                       ? ` · Last attempt ${latest.grade.perfect ? "matched a solution" : `${latest.grade.correctSteps} of ${latest.grade.requiredSteps} steps and ${latest.grade.correctEdges} of ${latest.grade.requiredEdges} connections`} (${fmt.format(latest.submittedAt ?? latest.updatedAt)})`
                       : ""}
                 </p>
-                <div className="mt-5 flex flex-wrap gap-3">
+                <div className="mt-auto flex flex-wrap gap-3 pt-5">
                   {latest?.status === "draft" ? (
                     <>
-                      <GlowButton tone="blue" solid className="h-10 px-4 text-sm" onClick={() => show(latest)} data-testid="exercise-resume">
+                      <GlowButton tone="blue" className="h-10 px-4 text-sm hover:!border-primary hover:!text-primary" onClick={() => show(latest)} data-testid="exercise-resume">
                         Resume
                       </GlowButton>
                       <GlowButton className="h-10 px-4 text-sm" onClick={() => void begin(exercise)} data-testid="exercise-restart">
@@ -145,7 +146,7 @@ export function ValuationView() {
                     </>
                   ) : submitted ? (
                     <>
-                      <GlowButton tone="blue" solid className="h-10 px-4 text-sm" onClick={() => show(submitted)} data-testid="exercise-view">
+                      <GlowButton tone="blue" className="h-10 px-4 text-sm hover:!border-primary hover:!text-primary" onClick={() => show(submitted)} data-testid="exercise-view">
                         View results
                       </GlowButton>
                       <GlowButton className="h-10 px-4 text-sm" onClick={() => void begin(exercise)} data-testid="exercise-retry">
@@ -153,15 +154,15 @@ export function ValuationView() {
                       </GlowButton>
                     </>
                   ) : (
-                    <GlowButton tone="blue" solid className="h-10 px-4 text-sm" onClick={() => void begin(exercise)} data-testid="exercise-start">
+                    <GlowButton tone="blue" className="h-10 px-4 text-sm hover:!border-primary hover:!text-primary" onClick={() => void begin(exercise)} data-testid="exercise-start">
                       Start
                     </GlowButton>
                   )}
                 </div>
               </Panel>
             )
-          })}
-        </div>
+          }}
+        </Catalogue>
       )}
     </div>
   )

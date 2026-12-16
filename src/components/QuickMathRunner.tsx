@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react"
+import { registerFlush } from "@/lib/flush"
 import { ArrowLeft, Check, X } from "lucide-react"
+import { AskPanel } from "@/components/ai/AskPanel"
 import { GlowButton, Panel, ProgressBar } from "@/components/kit"
+import { describeExercise } from "@/lib/aiPrompts"
 import { Badge } from "@/components/ui/badge"
 import { advanceQuickMath, saveQuickMathDraft, submitQuickMathAnswer, type QuickMathSession } from "@/lib/db"
 import { useShortcutHandlers, useKeybinds } from "@/lib/keybindsContext"
 import { DIFFICULTY_LABEL } from "@/lib/quickMathGen"
 import { formatAnswer, formatDuration, formatNumber, isCorrect, parseAnswer, summarise, unitHint, type SessionQuestion } from "@/lib/quickMath"
+import { useTeachMe } from "@/lib/teachMe"
 
 interface Props {
   initialSession: QuickMathSession
@@ -23,11 +27,11 @@ const FEEDBACK_DWELL_MS = 300
 function QuestionBody({ q }: { q: SessionQuestion }) {
   return (
     <>
-      <p className="mt-2 font-serif text-[clamp(1.375rem,2.1vw,2rem)] leading-[1.3] font-semibold" data-testid="qm-prompt">
+      <p className="mt-4 font-display text-[clamp(2rem,3.4vw,3.25rem)] leading-[1.15] font-bold" data-testid="qm-prompt">
         {q.prompt}
       </p>
       {q.assumptions && q.assumptions.length > 0 && (
-        <dl className="mt-4 grid max-w-xl grid-cols-[auto_1fr] gap-x-5 gap-y-1.5 text-sm" data-testid="qm-assumptions">
+        <dl className="mt-5 grid max-w-2xl grid-cols-[auto_1fr] gap-x-5 gap-y-1.5 text-base" data-testid="qm-assumptions">
           {q.assumptions.map((a) => (
             <div key={a.label} className="contents">
               <dt className="text-muted-foreground">{a.label}</dt>
@@ -63,6 +67,21 @@ export function QuickMathRunner({ initialSession, onExit, onAgain }: Props) {
   const result = q ? session.answers[q.key] : undefined
   const answered = !!result
   const continueHint = label("choiceContinue")
+  useTeachMe(
+    q
+      ? {
+          title: `${q.category} › ${q.subcategory}`,
+          parts: [
+            ["Type", "Mental maths question, answered without a calculator"],
+            ["Question", q.prompt],
+            ["Assumptions", q.assumptions?.map((a) => `${a.label}: ${a.value}`).join("\n")],
+            ["Correct answer", formatAnswer(q)],
+            ["The app's working", q.explanation],
+          ],
+          conceptIds: q.conceptIds,
+        }
+      : null,
+  )
 
   // ---- Response clock: counts only while the question is waiting for an answer and the app is visible ----
   const banked = useRef(initialSession.elapsedMs) // milliseconds already counted for this question
@@ -89,8 +108,9 @@ export function QuickMathRunner({ initialSession, onExit, onAgain }: Props) {
     window.clearTimeout(saveTimer.current)
     const { session: s, input: text } = latest.current
     if (s.status !== "active" || s.index >= s.questions.length || s.answers[s.questions[s.index].key]) return
-    void saveQuickMathDraft(s.id, s.index, text, s.mode === "timed" ? Math.round(readMs()) : 0).catch((err) => console.error("Could not save the draft", err))
+    return saveQuickMathDraft(s.id, s.index, text, s.mode === "timed" ? Math.round(readMs()) : 0).catch((err) => console.error("Could not save the draft", err))
   }, [readMs])
+  useEffect(() => registerFlush(persist), [persist])
 
   const timing = timed && !finished && !answered
   useEffect(() => {
@@ -212,7 +232,7 @@ export function QuickMathRunner({ initialSession, onExit, onAgain }: Props) {
     <header className="shrink-0 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <p className="flex min-w-0 items-center gap-2 text-sm font-medium">
-          <span className="size-2 shrink-0 rounded-full bg-primary shadow-[0_0_10px_var(--primary)]" aria-hidden />
+          <span className="size-2 shrink-0 rounded-full bg-primary" aria-hidden />
           <span className="truncate">
             Quick Maths
             <span className="font-normal text-muted-foreground"> · {timed ? "Timed practice" : "Untimed practice"}</span>
@@ -242,9 +262,9 @@ export function QuickMathRunner({ initialSession, onExit, onAgain }: Props) {
     const wrong = session.questions.filter((x) => session.answers[x.key] && !session.answers[x.key].correct)
     const unanswered = session.questions.filter((x) => !session.answers[x.key]).length
     body = (
-      <div className="study-card thin-scroll flex h-full flex-col overflow-y-auto px-6 py-8 sm:px-10" data-testid="qm-summary">
-        <div className="mx-auto w-full max-w-3xl">
-          <h1 className="font-serif text-3xl font-semibold">Session complete</h1>
+      <div className="thin-scroll flex max-h-full flex-col overflow-y-auto py-6" data-testid="qm-summary">
+        <div className="w-full">
+          <h1 className="font-display text-3xl font-semibold">Session complete</h1>
           <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="panel-inset p-4">
               <dt className="text-sm text-muted-foreground">Accuracy</dt>
@@ -304,7 +324,7 @@ export function QuickMathRunner({ initialSession, onExit, onAgain }: Props) {
                         Correct answer <span className="font-medium text-grade-easy">{formatAnswer(x)}</span>
                       </span>
                     </p>
-                    <p className="mt-2 max-w-[66ch] text-[0.9375rem] leading-[1.65] text-foreground/90">{x.explanation}</p>
+                    <p className="mt-2 text-[0.9375rem] leading-[1.65] text-foreground/90">{x.explanation}</p>
                   </li>
                 )
               })}
@@ -326,16 +346,17 @@ export function QuickMathRunner({ initialSession, onExit, onAgain }: Props) {
     const hint = unitHint(q.units)
     const exact = q.tolerance === 0
     body = (
-      <div className="study-card flex h-full flex-col" data-testid="qm-card">
-        <div className="thin-scroll min-h-0 flex-1 overflow-y-auto px-6 py-6 sm:px-10 sm:py-8">
-          <div className="mx-auto w-full max-w-3xl">
+      <div className="flex h-full flex-col" data-testid="qm-card">
+        <div className="thin-scroll min-h-0 flex-1 overflow-y-auto py-6">
+          <div className="w-full">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="flex items-center gap-2 text-sm text-muted-foreground" data-testid="qm-context">
                 {q.category} · {q.subcategory}
                 <Badge variant="outline">{DIFFICULTY_LABEL[q.difficulty]}</Badge>
               </p>
               {timed && (
-                <p className="text-sm text-muted-foreground tabular-nums" data-testid="qm-elapsed" aria-label="Time on this question">
+                <p className="flex items-baseline gap-2 font-display text-3xl font-bold tabular-nums" data-testid="qm-elapsed" aria-label="Time on this question">
+                  <span className="mono-label">Time</span>
                   {formatDuration(answered ? (result?.responseMs ?? 0) : shownMs)}
                 </p>
               )}
@@ -349,10 +370,10 @@ export function QuickMathRunner({ initialSession, onExit, onAgain }: Props) {
                 void submit()
               }}
             >
-              <label htmlFor="qm-answer" className="mb-2 block text-sm text-muted-foreground">
+              <label htmlFor="qm-answer" className="mb-2 block text-base text-muted-foreground">
                 Your answer{q.units ? ` (${q.units})` : ""}
               </label>
-              <div className="flex max-w-md items-center gap-3">
+              <div className="flex max-w-xl items-center gap-3">
                 <input
                   id="qm-answer"
                   ref={inputRef}
@@ -373,11 +394,11 @@ export function QuickMathRunner({ initialSession, onExit, onAgain }: Props) {
                     e.preventDefault()
                     if (!e.repeat) void submit()
                   }}
-                  className="h-14 min-w-0 flex-1 rounded-xl border border-white/12 bg-black/20 px-4 text-2xl tabular-nums outline-none transition-colors placeholder:text-muted-foreground/50 hover:border-white/25 focus-visible:ring-2 focus-visible:ring-ring read-only:opacity-80"
+                  className="h-16 min-w-0 flex-1 rounded-sm border border-[var(--hairline)] bg-[var(--inset)] px-5 font-mono text-3xl tabular-nums outline-none transition-colors placeholder:text-muted-foreground/50 hover:border-[rgb(var(--text-rgb)/0.25)] focus-visible:ring-2 focus-visible:ring-ring read-only:opacity-80"
                   placeholder="0"
                 />
                 {q.units && (
-                  <span className="min-w-8 text-lg text-muted-foreground" data-testid="qm-units">
+                  <span className="min-w-8 text-2xl text-muted-foreground" data-testid="qm-units">
                     {q.units}
                   </span>
                 )}
@@ -416,27 +437,41 @@ export function QuickMathRunner({ initialSession, onExit, onAgain }: Props) {
                   )}
                 </p>
                 {!exact && <p className="mt-1 text-sm text-muted-foreground">Answers within ±{formatNumber(q.tolerance)} are accepted.</p>}
-                <p className="mt-3 max-w-[66ch] text-[0.9375rem] leading-[1.65] text-foreground/90" data-testid="qm-explanation">
+                <p className="mt-3 text-[0.9375rem] leading-[1.65] text-foreground/90" data-testid="qm-explanation">
                   {q.explanation}
                 </p>
               </Panel>
             )}
+            {result && (
+              <AskPanel
+                key={q.key}
+                className="mt-4"
+                context={describeExercise([
+                  ["Mental maths question", q.prompt],
+                  ["Assumptions", q.assumptions?.map((a) => `${a.label}: ${a.value}`).join("\n")],
+                  ["Correct answer", formatAnswer(q)],
+                  ["Learner entered", formatNumber(result.entered)],
+                  ["The app's working", q.explanation],
+                ])}
+                suggestions={result.correct ? ["Show me a faster way to do this in my head", "Give me a similar question to try"] : ["Where did I go wrong?", "Show me a faster way to do this in my head", "Give me a similar question to try"]}
+              />
+            )}
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center justify-end gap-4 border-t border-white/[0.07] px-6 py-4 sm:px-10">
+        <div className="flex shrink-0 items-center justify-end gap-4 border-t border-[var(--hairline)] py-4">
           {error && (
             <p role="alert" className="mr-auto text-sm text-destructive" data-testid="qm-save-error">
               {error}
             </p>
           )}
           {answered ? (
-            <GlowButton tone="blue" solid className="h-11 px-6" onClick={() => void next()} onMouseUp={(e) => e.currentTarget.blur()} data-testid="qm-next">
+            <GlowButton tone="blue" solid className="h-12 px-7 text-sm" onClick={() => void next()} onMouseUp={(e) => e.currentTarget.blur()} data-testid="qm-next">
               {session.index + 1 >= total ? "See results" : "Next"}
               {continueHint && <kbd>{continueHint}</kbd>}
             </GlowButton>
           ) : (
-            <GlowButton tone="blue" solid className="h-11 px-6" onClick={() => void submit()} onMouseUp={(e) => e.currentTarget.blur()} data-testid="qm-submit">
+            <GlowButton tone="blue" solid className="h-12 px-7 text-sm" onClick={() => void submit()} onMouseUp={(e) => e.currentTarget.blur()} data-testid="qm-submit">
               Submit
               {continueHint && <kbd>{continueHint}</kbd>}
             </GlowButton>

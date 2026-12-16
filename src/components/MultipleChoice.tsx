@@ -1,4 +1,7 @@
 import { Check, X } from "lucide-react"
+import { AskPanel } from "@/components/ai/AskPanel"
+import { FlagButton, NoteEditor } from "@/components/MarkControls"
+import { describeExercise } from "@/lib/aiPrompts"
 import { GlowButton, Panel } from "@/components/kit"
 import type { ChoiceOption } from "@/content/types"
 import { CHOICE_ACTIONS } from "@/lib/keybinds"
@@ -19,6 +22,8 @@ interface Props {
   onSubmit: () => void
   onNext: () => void
   nextLabel: string
+  /** The question's stable ID, to show the flag and note controls. */
+  markId?: string
 }
 
 /**
@@ -37,6 +42,7 @@ export function MultipleChoice({
   onSubmit,
   onNext,
   nextLabel,
+  markId,
 }: Props) {
   const { label } = useKeybinds()
   const correctOption = options.find((o) => o.id === correctOptionId)
@@ -44,11 +50,17 @@ export function MultipleChoice({
   const continueHint = label("choiceContinue")
 
   return (
-    <div className="study-card flex h-full flex-col" data-testid="choice-card">
-      <div className="thin-scroll min-h-0 flex-1 overflow-y-auto px-6 py-6 sm:px-10 sm:py-8">
-        <div className="mx-auto w-full max-w-3xl">
-          {context && <p className="text-sm text-muted-foreground">{context}</p>}
-          <p className="mt-2 font-serif text-[clamp(1.375rem,2.1vw,2rem)] leading-[1.3] font-semibold" data-testid="choice-prompt">
+    <div className="study-card flex min-h-0 flex-1 flex-col" data-testid="choice-card">
+      {/* The window fills the height available. */}
+      <div className="thin-scroll min-h-0 flex-auto overflow-y-auto px-6 py-6 sm:px-8 sm:py-7">
+        <div className="w-full">
+          {(context || markId) && (
+            <div className="flex items-start justify-between gap-4">
+              <p className="min-w-0 text-sm text-muted-foreground">{context}</p>
+              {markId && <FlagButton itemId={markId} kind="choice" />}
+            </div>
+          )}
+          <p className="mt-2 font-display text-[clamp(1.375rem,2.1vw,2rem)] leading-[1.3] font-semibold" data-testid="choice-prompt">
             {prompt}
           </p>
 
@@ -98,17 +110,33 @@ export function MultipleChoice({
                   The correct answer is <span className="font-medium">{correctOption.text}</span>
                 </p>
               )}
-              <div className="mt-3 max-w-[66ch] space-y-3 text-[0.9375rem] leading-[1.65] text-foreground/90">
+              <div className="mt-3 space-y-3 text-[0.9375rem] leading-[1.65] text-foreground/90">
                 {explanation.map((p, i) => (
                   <p key={i}>{p}</p>
                 ))}
               </div>
             </Panel>
           )}
+          {submitted && markId && <NoteEditor key={`note-${markId}`} itemId={markId} kind="choice" className="mt-4" />}
+          {submitted && (
+            <AskPanel
+              key={prompt}
+              className="mt-4"
+              context={describeExercise([
+                ["Context", context],
+                ["Multiple-choice question", prompt],
+                ["Options", options.map((o) => `- ${o.text}`).join("\n")],
+                ["Correct answer", correctOption?.text],
+                ["Learner chose", options.find((o) => o.id === selectedId)?.text],
+                ["The app's explanation", explanation.join("\n\n")],
+              ])}
+              suggestions={wasCorrect ? ["Why are the other options wrong?", "How does this stage fit into the whole deal?"] : ["Why was my choice wrong?", "Explain the correct answer more simply", "How does this stage fit into the whole deal?"]}
+            />
+          )}
         </div>
       </div>
 
-      <div className="flex shrink-0 justify-end border-t border-white/[0.07] px-6 py-4 sm:px-10">
+      <div className="flex shrink-0 justify-end border-t border-[var(--hairline)] px-6 py-4 sm:px-10">
         {submitted ? (
           <GlowButton tone="blue" solid className="h-11 px-6" onClick={onNext} onMouseUp={(e) => e.currentTarget.blur()} data-testid="choice-next">
             {nextLabel}

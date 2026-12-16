@@ -7,7 +7,7 @@ import { layoutGraph, type EdgeIssue, type LearnerEdge, type ValuationGrade } fr
 export const STEP_DRAG_TYPE = "application/x-valuation-step"
 
 const selectClass =
-  "h-10 w-full rounded-xl border border-white/12 bg-black/20 px-3 text-sm outline-none transition-colors hover:border-white/25 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
+  "h-10 w-full rounded-sm border border-[var(--hairline)] bg-[var(--inset)] px-3 text-sm outline-none transition-colors hover:border-[rgb(var(--text-rgb)/0.25)] focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
 
 const heading = "text-sm font-medium"
 
@@ -57,10 +57,10 @@ export function StepBank({
                   className="h-8 shrink-0 px-2.5 text-xs"
                   disabled={locked}
                   onClick={() => onReturn(step.id)}
-                  aria-label={`Return to the bank: ${step.label}`}
+                  aria-label={`Remove from the canvas: ${step.label}`}
                   data-testid="bank-return"
                 >
-                  Return
+                  Remove
                 </GlowButton>
               ) : (
                 <GlowButton
@@ -112,7 +112,7 @@ export function ConnectionsPanel({
         Connections <span className="font-normal text-muted-foreground" data-testid="connection-count">({edges.length})</span>
       </h2>
       <p className="mt-1 text-xs text-muted-foreground">
-        An arrow runs from a step to the step that depends on it. Draw one by dragging from a bubble's right dot to another bubble, or choose below.
+        An arrow runs from a step to the step that depends on it. Draw one by dragging from a step's right-hand dot to another step, or choose the two steps below.
       </p>
       <div className="mt-3 space-y-2">
         <label className="block text-xs text-muted-foreground" htmlFor="vb-from">Done first</label>
@@ -155,7 +155,7 @@ export function ConnectionsPanel({
               </span>
               <button
                 type="button"
-                className="shrink-0 rounded-md p-1 text-muted-foreground outline-none hover:bg-white/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
+                className="shrink-0 rounded-md p-1 text-muted-foreground outline-none hover:bg-[rgb(var(--text-rgb)/0.1)] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
                 disabled={locked}
                 onClick={() => onRemove(e.id)}
                 aria-label={`Remove connection from ${label(e.from)} to ${label(e.to)}`}

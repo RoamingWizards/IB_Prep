@@ -28,7 +28,7 @@ export function Sparkline({ values, color, domain, height = 44, className }: Pro
     <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" className={className} style={{ width: "100%", height }} aria-hidden>
       <defs>
         <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={color} stopOpacity="0.32" />
+          <stop offset="0" stopColor={color} stopOpacity="0" />
           <stop offset="1" stopColor={color} stopOpacity="0" />
         </linearGradient>
       </defs>

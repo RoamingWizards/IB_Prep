@@ -1,6 +1,7 @@
 import { useRef, useState, type ChangeEvent } from "react"
 import { Download, FileUp } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
+import { AiGenerator } from "@/components/ai/AiGenerator"
 import { GlowButton, Panel } from "@/components/kit"
 import { useContent } from "@/content/contentContext"
 import type { ItemType, Preview, PreviewItem } from "@/content/merge"
@@ -11,7 +12,7 @@ import { parsePack } from "@/content/validate"
 type Stage =
   | { kind: "idle" }
   | { kind: "rejected"; heading: string; fileName: string; errors: string[] }
-  | { kind: "preview"; fileName: string; pack: ContentPack; preview: Preview; warnings: string[] }
+  | { kind: "preview"; fileName: string; pack: ContentPack; preview: Preview; warnings: string[]; ai?: boolean }
   | { kind: "done"; message: string }
 
 const TYPE_LABEL: Record<ItemType, string> = {
@@ -35,7 +36,7 @@ function ChangeList({ title, items }: { title: string; items: PreviewItem[] }) {
       <h3 className="mb-2 text-sm font-medium">
         {title} <span className="font-normal text-muted-foreground">({items.length})</span>
       </h3>
-      <ul className="thin-scroll max-h-72 divide-y divide-white/[0.06] overflow-y-auto rounded-xl border border-white/[0.06] bg-black/15">
+      <ul className="thin-scroll max-h-72 divide-y divide-[var(--hairline)] overflow-y-auto rounded-sm border border-[var(--hairline)] bg-[var(--inset)]">
         {items.map((item) => (
           <li key={item.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-2.5 text-sm">
             <Badge variant="secondary">{TYPE_LABEL[item.type]}</Badge>
@@ -131,7 +132,7 @@ export function ContentSettings() {
     <Panel className="p-6" id="content-settings" data-testid="content-settings">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 className="text-lg font-medium">Content</h2>
+          <h2 className="font-display text-lg font-bold tracking-tight">Content</h2>
           <p className="mt-1 text-sm text-muted-foreground" data-testid="content-summary">
             Version {content.contentVersion} · {plural(bank.questions.length, "question")} ·{" "}
             {plural(bank.scenarios.length, "scenario")} · {plural(bank.multipleChoice.length, "multiple-choice question")} ·{" "}
@@ -163,6 +164,14 @@ export function ContentSettings() {
         Importing adds new items and updates existing ones by their ID. Items missing from a pack are kept, and your saved progress and History are never changed.
       </p>
 
+      <AiGenerator
+        onPreview={(pack, warnings, label) => {
+          setNote(null)
+          setStage({ kind: "preview", fileName: label, pack, warnings, preview: content.preview(pack), ai: true })
+          window.setTimeout(() => document.querySelector('[data-testid="content-preview"]')?.scrollIntoView({ behavior: "smooth", block: "start" }), 50)
+        }}
+      />
+
       {note && (
         <p role="status" className="mt-4 text-sm text-muted-foreground" data-testid="content-note">
           {note}
@@ -176,28 +185,35 @@ export function ContentSettings() {
       )}
 
       {stage.kind === "rejected" && (
-        <div role="alert" className="mt-5 rounded-xl border border-destructive/40 bg-destructive/10 p-4" data-testid="content-rejected">
+        <div role="alert" className="mt-5 rounded-sm border border-destructive/40 bg-destructive/10 p-4" data-testid="content-rejected">
           <p className="font-medium text-destructive">
             {stage.heading}: {stage.fileName}
           </p>
           <p className="mt-1 text-sm text-muted-foreground">Nothing was imported and your stored content is unchanged.</p>
           <ul className="thin-scroll mt-3 max-h-64 list-disc space-y-1 overflow-y-auto pl-5 text-sm">
-            {stage.errors.slice(0, MAX_LISTED_ERRORS).map((e, i) => (
+            {listedErrors(stage.errors).shown.map((e, i) => (
               <li key={i}>{e}</li>
             ))}
           </ul>
-          {stage.errors.length > MAX_LISTED_ERRORS && (
-            <p className="mt-2 text-sm text-muted-foreground">…and {stage.errors.length - MAX_LISTED_ERRORS} more.</p>
+          {listedErrors(stage.errors).hidden > 0 && (
+            <p className="mt-2 text-sm text-muted-foreground">
+              …and {listedErrors(stage.errors).hidden.toLocaleString("en-GB")} more problem{listedErrors(stage.errors).hidden === 1 ? "" : "s"}.
+            </p>
           )}
         </div>
       )}
 
       {stage.kind === "preview" && changes && (
-        <div className="mt-5 space-y-5 border-t border-white/[0.07] pt-5" data-testid="content-preview">
+        <div className="mt-5 space-y-5 border-t border-[var(--hairline)] pt-5" data-testid="content-preview">
           <div>
             <h3 className="font-medium">
               Preview: {stage.pack.title ?? stage.fileName}
             </h3>
+            {stage.ai && (
+              <p className="mt-2 rounded-sm border border-[rgb(var(--hard-rgb)/0.5)] px-3 py-2 text-sm" data-testid="content-ai-note">
+                Written by AI. It passed the app's format checks, but the app does not check the finance: read the items below before importing them.
+              </p>
+            )}
             <p className="mt-1 text-sm text-muted-foreground" data-testid="content-preview-counts">
               Content version {stage.pack.contentVersion} · {plural(changes.added, "item")} to add · {plural(changes.updated, "item")} to update · {changes.unchanged} unchanged
             </p>
@@ -239,4 +255,13 @@ export function ContentSettings() {
       )}
     </Panel>
   )
+}
+
+/** The problems to list, and how many more there are. The validator stops collecting after a limit and ends its
+ *  list with "…and N more problems not shown.", which is counted here rather than shown as a problem. */
+function listedErrors(errors: string[]): { shown: string[]; hidden: number } {
+  const overflow = /^…and (\d+) more problems not shown\.$/.exec(errors.at(-1) ?? "")
+  const real = overflow ? errors.slice(0, -1) : errors
+  const shown = real.slice(0, MAX_LISTED_ERRORS)
+  return { shown, hidden: real.length - shown.length + (overflow ? Number(overflow[1]) : 0) }
 }

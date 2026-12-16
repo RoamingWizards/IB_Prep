@@ -5,7 +5,7 @@
 import { getMeta, setMeta, type Rating } from "./db"
 
 export type ChoiceActionId = "choiceA" | "choiceB" | "choiceC" | "choiceD" | "choiceE"
-export type ActionId = "flip" | "again" | "hard" | "good" | "easy" | "collapseMenu" | ChoiceActionId | "choiceContinue" | "behavNotes" | "behavChecklist" | "behavTimer"
+export type ActionId = "flip" | "again" | "hard" | "good" | "easy" | "collapseMenu" | ChoiceActionId | "choiceContinue" | "behavNotes" | "behavChecklist" | "behavTimer" | "flag"
 
 /** Multiple-choice options by position, so a question's first option is always "Choose option A". */
 export const CHOICE_ACTIONS: ChoiceActionId[] = ["choiceA", "choiceB", "choiceC", "choiceD", "choiceE"]
@@ -22,7 +22,7 @@ export const ACTIONS: ActionDef[] = [
   { id: "hard", label: "Rate Hard", description: "Only while the answer is showing" },
   { id: "good", label: "Rate Good", description: "Only while the answer is showing" },
   { id: "easy", label: "Rate Easy", description: "Only while the answer is showing" },
-  { id: "collapseMenu", label: "Collapse menu", description: "Collapse the floating mode menu" },
+  { id: "collapseMenu", label: "Collapse menu", description: "Collapse the side menu" },
   ...CHOICE_ACTIONS.map((id, i) => ({
     id,
     label: `Choose option ${String.fromCharCode(65 + i)}`,
@@ -32,6 +32,7 @@ export const ACTIONS: ActionDef[] = [
   { id: "behavNotes", label: "Show / hide my notes", description: "Behavioural practice: reveal or hide your bullets and answer" },
   { id: "behavChecklist", label: "Show / hide checklist", description: "Behavioural practice: reveal or hide the self-review checklist" },
   { id: "behavTimer", label: "Start / stop timer", description: "Behavioural practice: start or stop the practice timer" },
+  { id: "flag", label: "Flag / unflag", description: "Questions, Scenarios, Deal Walks and Mock Interview: flag the question on screen to review later" },
 ]
 
 export const ACTION_LABEL = Object.fromEntries(ACTIONS.map((a) => [a.id, a.label])) as Record<ActionId, string>
@@ -54,6 +55,7 @@ export const DEFAULT_BINDINGS: Record<ActionId, string> = {
   behavNotes: "KeyN",
   behavChecklist: "KeyL",
   behavTimer: "KeyT",
+  flag: "KeyF",
 }
 
 export const RATING_ACTION: Record<Rating, ActionId> = {

@@ -153,7 +153,7 @@
       "prompt": "Tell me about a time you worked effectively in a team.",
       "guidance": [
         "Pick a team situation with a real difficulty (tight deadline, uneven workload) rather than a smooth one.",
-        "Show what you contributed and how you supported others."
+        "Explain how you contributed to the team and supported your teammates."
       ],
       "framework": {
         "name": "STAR",
@@ -207,7 +207,7 @@
           },
           {
             "label": "Action",
-            "hint": "How you raised it, listened and worked toward agreement."
+            "hint": "How you raised it, listened and worked towards agreement."
           },
           {
             "label": "Result",

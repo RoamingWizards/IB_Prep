@@ -182,6 +182,46 @@ export interface BehaviouralSession {
   checklist: { checked: number; total: number } | null
 }
 
+/** What a flag or note is attached to. Questions and scenarios are flashcards; choices are Deal Walk questions. */
+export type MarkKind = "question" | "scenario" | "choice"
+
+/**
+ * The learner's own flag and note on one content item, keyed by the item's stable ID. Lives in progress storage, never
+ * inside content, so a content update cannot touch it. A record with no flag and no note is deleted rather than kept.
+ */
+export interface ItemMark {
+  itemId: string
+  kind: MarkKind
+  flagged: boolean
+  note: string
+  updatedAt: number
+}
+
+/** One Paper LBO attempt. `case` is the full generated case, so a reload never changes an attempt already begun. */
+export interface PaperLboAttempt {
+  id: string
+  startedAt: number
+  updatedAt: number
+  case: import("./paperLbo").LboCase
+  entries: Record<string, string> // step ID -> text as typed
+  elapsedMs: number // time spent so far, counting only while the app is visible
+  status: "draft" | "submitted"
+  submittedAt?: number
+  grade?: import("./paperLbo").LboGrade
+}
+
+/** A mock interview in progress or finished. Every round keeps a copy of its question so History reads the same later. */
+export interface MockInterview {
+  id: string
+  startedAt: number
+  updatedAt: number
+  settings: import("./mockInterview").MockSettings
+  rounds: import("./mockInterview").MockRound[]
+  index: number // the round being shown
+  status: "active" | "complete" | "abandoned"
+  completedAt?: number
+}
+
 interface ProgressDB extends DBSchema {
   cardStates: { key: string; value: CardState }
   attempts: {
@@ -228,14 +268,17 @@ interface ProgressDB extends DBSchema {
     value: BehaviouralSession
     indexes: { by_at: number; by_question: string }
   }
+  itemMarks: { key: string; value: ItemMark }
+  paperLboAttempts: { key: string; value: PaperLboAttempt; indexes: { by_started: number } }
+  mockInterviews: { key: string; value: MockInterview; indexes: { by_started: number } }
 }
 
 let dbPromise: Promise<IDBPDatabase<ProgressDB>> | null = null
 
 function db() {
-  // Version 2 added the Deal Walk stores and version 3 the Three Statements attempts and version 4 the Valuation Builder attempts version 5 the Quick Maths sessions and results and version 6 the personal Behavioural answers, questions and sessions. Upgrading only adds
+  // Version 2 added the Deal Walk stores and version 3 the Three Statements attempts and version 4 the Valuation Builder attempts version 5 the Quick Maths sessions and results version 6 the personal Behavioural answers, questions and sessions, and version 7 flags and notes, Paper LBO attempts and mock interviews. Upgrading only adds
   // stores; existing progress is left untouched.
-  dbPromise ??= openDB<ProgressDB>("ib-prep-progress", 6, {
+  dbPromise ??= openDB<ProgressDB>("ib-prep-progress", 7, {
     upgrade(d, oldVersion) {
       if (oldVersion < 1) {
         d.createObjectStore("cardStates", { keyPath: "exerciseId" })
@@ -282,6 +325,11 @@ function db() {
         const sessions = d.createObjectStore("behaviouralSessions", { keyPath: "id", autoIncrement: true })
         sessions.createIndex("by_at", "at")
         sessions.createIndex("by_question", "questionId")
+      }
+      if (oldVersion < 7) {
+        d.createObjectStore("itemMarks", { keyPath: "itemId" })
+        d.createObjectStore("paperLboAttempts", { keyPath: "id" }).createIndex("by_started", "startedAt")
+        d.createObjectStore("mockInterviews", { keyPath: "id" }).createIndex("by_started", "startedAt")
       }
     },
   })
@@ -748,4 +796,89 @@ export async function saveBehaviouralUserQuestion(question: BehaviouralUserQuest
 export async function deleteBehaviouralUserQuestion(id: string) {
   const tx = (await db()).transaction(["behaviouralUserQuestions", "behaviouralNotes"], "readwrite")
   await Promise.all([tx.objectStore("behaviouralUserQuestions").delete(id), tx.objectStore("behaviouralNotes").delete(id), tx.done])
+}
+
+// ---- Flags and notes ----
+
+export async function getAllItemMarks(): Promise<ItemMark[]> {
+  return (await db()).getAll("itemMarks")
+}
+
+/** Saves a flag or note, or deletes the record once it holds neither. */
+export async function saveItemMark(mark: ItemMark) {
+  const d = await db()
+  if (!mark.flagged && mark.note.trim() === "") await d.delete("itemMarks", mark.itemId)
+  else await d.put("itemMarks", mark)
+}
+
+// ---- Paper LBO ----
+
+export async function getPaperLboAttempts(): Promise<PaperLboAttempt[]> {
+  const all = await (await db()).getAllFromIndex("paperLboAttempts", "by_started")
+  return all.reverse()
+}
+
+/** Saves a draft. A submitted attempt is never overwritten, so a late autosave cannot undo a submission. */
+export async function savePaperLboDraft(attempt: PaperLboAttempt): Promise<PaperLboAttempt> {
+  const tx = (await db()).transaction("paperLboAttempts", "readwrite")
+  const existing = await tx.store.get(attempt.id)
+  if (existing && existing.status === "submitted") {
+    await tx.done
+    return existing
+  }
+  const next = { ...attempt, status: "draft" as const }
+  await tx.store.put(next)
+  await tx.done
+  return next
+}
+
+/** Marks an attempt submitted exactly once. A second submission returns the stored attempt unchanged. */
+export async function submitPaperLbo(attempt: PaperLboAttempt, grade: NonNullable<PaperLboAttempt["grade"]>, now = Date.now()): Promise<PaperLboAttempt> {
+  const tx = (await db()).transaction("paperLboAttempts", "readwrite")
+  const existing = await tx.store.get(attempt.id)
+  if (existing && existing.status === "submitted") {
+    await tx.done
+    return existing
+  }
+  const submitted: PaperLboAttempt = { ...attempt, status: "submitted", grade, submittedAt: now, updatedAt: now }
+  await tx.store.put(submitted)
+  await tx.done
+  return submitted
+}
+
+/** Removes unfinished attempts (used when the learner starts a new case). Submitted ones stay. */
+export async function discardPaperLboDrafts() {
+  const tx = (await db()).transaction("paperLboAttempts", "readwrite")
+  for (const a of await tx.store.getAll()) if (a.status === "draft") await tx.store.delete(a.id)
+  await tx.done
+}
+
+// ---- Mock interviews ----
+
+export async function getMockInterviews(): Promise<MockInterview[]> {
+  const all = await (await db()).getAllFromIndex("mockInterviews", "by_started")
+  return all.reverse()
+}
+
+/** Saves a new mock interview and retires any other unfinished one, so there is at most one in progress. */
+export async function startMockInterview(mock: MockInterview) {
+  const tx = (await db()).transaction("mockInterviews", "readwrite")
+  for (const other of await tx.store.getAll()) {
+    if (other.status === "active" && other.id !== mock.id) await tx.store.put({ ...other, status: "abandoned", updatedAt: mock.startedAt })
+  }
+  await tx.store.put(mock)
+  await tx.done
+}
+
+/** Saves progress. A finished or abandoned interview is never reopened by a late write. */
+export async function saveMockInterview(mock: MockInterview): Promise<MockInterview> {
+  const tx = (await db()).transaction("mockInterviews", "readwrite")
+  const existing = await tx.store.get(mock.id)
+  if (existing && existing.status !== "active") {
+    await tx.done
+    return existing
+  }
+  await tx.store.put(mock)
+  await tx.done
+  return mock
 }

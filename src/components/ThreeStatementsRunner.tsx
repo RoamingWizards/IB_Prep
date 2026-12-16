@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { registerFlush } from "@/lib/flush"
 import { ArrowLeft, ChevronLeft, ChevronRight, RotateCcw } from "lucide-react"
 import { GlowButton, Panel } from "@/components/kit"
 import { StatementArrows } from "@/components/StatementArrows"
@@ -11,6 +12,7 @@ import {
   type StatementAttempt,
 } from "@/lib/db"
 import { editedCount, findRow, gradeAttempt, initialEntries } from "@/lib/threeStatements"
+import { useTeachMe } from "@/lib/teachMe"
 
 interface Props {
   initialAttempt: StatementAttempt
@@ -40,6 +42,18 @@ export function ThreeStatementsRunner({ initialAttempt, persisted, onExit, onRet
   const lock = useRef(false)
 
   const exercise = attempt.snapshot
+  useTeachMe({
+    title: exercise.title,
+    parts: [
+      ["Type", "Three-statement exercise: work out how a change flows through the income statement, balance sheet and cash flow statement"],
+      ["Topic", `${exercise.category} › ${exercise.subcategory}`],
+      ["Instructions", exercise.instructions.join("\n")],
+      ["Assumptions", exercise.assumptions.map((g) => `${g.label}: ${g.value}`).join("\n")],
+      ["Units", exercise.units],
+      ["The app's worked solution", exercise.steps.map((s) => `${s.title}: ${s.text}`).join("\n\n")],
+    ],
+    conceptIds: exercise.conceptIds,
+  })
   const submitted = attempt.status === "submitted"
   const grade = attempt.grade
   const edited = editedCount(exercise, entries)
@@ -60,13 +74,14 @@ export function ThreeStatementsRunner({ initialAttempt, persisted, onExit, onRet
     // Merely opening an exercise does not create a record; the first edit does.
     if (savedJson.current === null && editedCount(a.snapshot, e) === 0) return
     savedJson.current = json
-    void saveStatementDraft({ ...a, entries: e, updatedAt: Date.now() })
+    return saveStatementDraft({ ...a, entries: e, updatedAt: Date.now() })
   }, [])
   useEffect(() => {
     timer.current = window.setTimeout(flush, SAVE_DELAY_MS)
     return () => window.clearTimeout(timer.current)
   }, [entries, flush])
-  useEffect(() => () => flush(), [flush])
+  useEffect(() => () => void flush(), [flush])
+  useEffect(() => registerFlush(flush), [flush])
 
   // ---- Layout: arrows when statements sit side by side, numbered markers when they stack ----
   useEffect(() => {
@@ -179,13 +194,13 @@ export function ThreeStatementsRunner({ initialAttempt, persisted, onExit, onRet
   const minColumn = showSolution || submitted ? "30rem" : "25rem"
 
   return (
-    <div className="mx-auto w-full space-y-6" data-testid="statements-runner">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className="flex h-full min-h-0 w-full flex-col gap-6" data-testid="statements-runner">
+      <div className="flex shrink-0 flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <p className="text-sm text-muted-foreground">
             {exercise.category} · {exercise.subcategory}
           </p>
-          <h1 className="font-serif text-2xl font-semibold" data-testid="exercise-title">
+          <h1 className="font-display text-2xl font-semibold" data-testid="exercise-title">
             {exercise.title}
           </h1>
         </div>
@@ -195,10 +210,12 @@ export function ThreeStatementsRunner({ initialAttempt, persisted, onExit, onRet
         </GlowButton>
       </div>
 
+      {/* The page stays put: the exercise scrolls in its own pane below the title. */}
+      <div className="thin-scroll -mr-3 min-h-0 flex-1 space-y-6 overflow-y-auto pr-3" data-testid="statements-body">
       <Panel className="grid gap-6 p-6 lg:grid-cols-2" data-testid="exercise-brief">
         <section>
           <h2 className="text-sm font-medium text-muted-foreground">Instructions</h2>
-          <div className="mt-2 max-w-[66ch] space-y-3 text-[0.9375rem] leading-[1.65]">
+          <div className="mt-2 space-y-3 text-[0.9375rem] leading-[1.65]">
             {exercise.instructions.map((p, i) => (
               <p key={i}>{p}</p>
             ))}
@@ -223,7 +240,7 @@ export function ThreeStatementsRunner({ initialAttempt, persisted, onExit, onRet
       {/* Actions and results */}
       {submitted && grade ? (
         <Panel glow="blue" className="p-6" data-testid="statements-summary">
-          <h2 className="font-serif text-xl font-semibold">Your results</h2>
+          <h2 className="font-display text-xl font-semibold">Your results</h2>
           <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <Panel inset className="p-4">
               <p className="text-sm text-muted-foreground">Figures correct</p>
@@ -244,7 +261,7 @@ export function ThreeStatementsRunner({ initialAttempt, persisted, onExit, onRet
               <p className="mt-1 text-2xl font-semibold tabular-nums" data-testid="stat-unnecessary">{grade.unnecessary}</p>
             </Panel>
           </div>
-          <p className="mt-3 max-w-[70ch] text-sm text-muted-foreground">
+          <p className="mt-3 text-sm text-muted-foreground">
             Figures marked in red are incorrect, including required figures you left unchanged. Missed changes are required figures that are unchanged, wrong, blank or not a number.
             Unnecessary changes are figures that needed no change but were altered. Your attempt is saved in History.
           </p>
@@ -285,7 +302,7 @@ export function ThreeStatementsRunner({ initialAttempt, persisted, onExit, onRet
             </p>
           </div>
           {confirmReset && (
-            <div role="alertdialog" aria-label="Confirm reset" className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-destructive/40 bg-destructive/10 p-4" data-testid="reset-confirm">
+            <div role="alertdialog" aria-label="Confirm reset" className="mt-4 flex flex-wrap items-center gap-3 rounded-sm border border-destructive/40 bg-destructive/10 p-4" data-testid="reset-confirm">
               <p className="text-sm">
                 Reset all figures to their originals? Your {edited} edited {edited === 1 ? "figure" : "figures"} will be lost.
               </p>
@@ -313,7 +330,7 @@ export function ThreeStatementsRunner({ initialAttempt, persisted, onExit, onRet
               <p className="text-sm text-muted-foreground tabular-nums" data-testid="solution-step-count">
                 Step {solution.step + 1} of {exercise.steps.length}
               </p>
-              <h2 className="font-serif text-lg font-semibold" data-testid="solution-title">{step.title}</h2>
+              <h2 className="font-display text-lg font-semibold" data-testid="solution-title">{step.title}</h2>
             </div>
             <div className="flex gap-2">
               <GlowButton
@@ -339,7 +356,7 @@ export function ThreeStatementsRunner({ initialAttempt, persisted, onExit, onRet
               </GlowButton>
             </div>
           </div>
-          <p className="mt-2 max-w-[80ch] text-[0.9375rem] leading-[1.6]" data-testid="solution-text">{step.text}</p>
+          <p className="mt-2 text-[0.9375rem] leading-[1.6]" data-testid="solution-text">{step.text}</p>
           {step.connections.length > 0 && (
             <ol className="mt-3 space-y-1 text-sm text-muted-foreground" data-testid="solution-connections">
               {step.connections.map((c, i) => (
@@ -382,6 +399,7 @@ export function ThreeStatementsRunner({ initialAttempt, persisted, onExit, onRet
           enabled={showSolution && !narrow}
           layoutKey={`${solution.step}-${narrow}-${showSolution}`}
         />
+      </div>
       </div>
     </div>
   )

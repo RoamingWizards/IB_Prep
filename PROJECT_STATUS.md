@@ -20,13 +20,19 @@ Last updated 2026-10-05. Statuses below were checked against the code, not the p
 | 5 | Three-statement visualiser | **Implemented** | Three Statements mode: editable income statement, cash flow statement and balance sheet from prepared JSON, grading, results, and a step-by-step solution with arrows. Details below. There is still no live accounting engine, by design. |
 | 6 | Quick Maths | **Implemented** | Quick Maths mode: category, difficulty and length (5/10/20) selectors, untimed and timed practice, locally generated arithmetic, percentage, fraction, multiple and EV-bridge questions plus authored finance questions, saved sessions, History and per-category stats. Details below. |
 | 7 | Shared concept mastery / dashboard | **Implemented** | One documented, deterministic mastery calculation (`docs/MASTERY.md`) over saved results from every mode, with self-rated and graded evidence kept apart, and a Dashboard with strengths, weaknesses, evidence counts and recommended practice with links. Details below. |
-| 8 | Skill tree | **Implemented** | Skill Tree mode (React Flow): concepts as nodes coloured by mastery, authored prerequisite links, legend, topic filter, details and practice links. Details below. |
+| 8 | Skill tree | **Implemented** | Skill Tree mode (since Dec 2026 its own fixed fan layout, no React Flow; see `docs/MASTERY.md`). Originally React Flow: concepts as nodes coloured by mastery, authored prerequisite links, legend, topic filter, details and practice links. Details below. |
 | 9 | Valuation Builder | **Implemented** | Valuation Builder mode (React Flow): step bank with distractors, drag or click to add, draggable bubbles, floating directional edges, keyboard connect/remove, graded by relationships against accepted graphs, solution view, History, drafts. Details below. |
 | 10 | Bubble chronology exercises | **Pending** | Not started. |
 | 11 | Behavioural | **Implemented** | Behavioural mode: provided and your own questions, answer frameworks (STAR), self-review checklists, autosaved answers and bullets kept apart from content, timed practice, Needs work / Ready ratings with reflections, History and a separate personal export. Details below. |
 | 12 | macOS packaging | **Implemented (unsigned)** | Electron + electron-builder produce an arm64 .app and DMG; signing and notarisation are outstanding. See `docs/PACKAGING.md`. |
 
-Next up: bubble chronology exercises (item 10).
+| 13 | Mock interview | **Implemented** | Mock Interview mode: technical, mental maths, Deal Walk and behavioural rounds with advisory times, resume, results, History, optional AI interviewer follow-up. |
+| 14 | Paper LBO | **Implemented** | Paper LBO mode (its own menu page): generated cases in three difficulties, eight marked figures with working, drafts that resume, History. |
+| 15 | Flags and notes | **Implemented** | Flag and note on questions, scenarios and Deal Walk questions; "Flagged by you" filter; F shortcut; kept in progress storage and backups. |
+| 16 | Library search | **Implemented** | Library mode: keyword search over all content with type and flag/note filters, item preview and links to practise. |
+| 17 | Command palette (⌘K) | **Pending** | Requested for later. |
+
+Next up: bubble chronology exercises (item 10), then the command palette (item 17).
 
 ## Already built (outside the numbered roadmap)
 - **Questions and Scenarios:** one shared flashcard (prompt, optional givens, 3D flip to the answer, key concepts, formulas, statement tables) with Again/Hard/Good/Easy grading, a simple SM-2 style scheduler and a review queue that puts due weak cards first, then new cards.

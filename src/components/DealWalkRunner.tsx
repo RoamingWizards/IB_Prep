@@ -6,7 +6,9 @@ import { useContent } from "@/content/contentContext"
 import type { Process } from "@/content/types"
 import { saveWalk, submitStage, type Walk } from "@/lib/db"
 import { useShortcutHandlers } from "@/lib/keybindsContext"
+import { updateMark, useMarks } from "@/lib/marks"
 import { reconcileOrder, shuffled, walkScore } from "@/lib/walks"
+import { useTeachMe } from "@/lib/teachMe"
 
 interface Props {
   process: Process
@@ -20,6 +22,7 @@ interface Props {
 /** Runs one Deal Walk: one multiple-choice question per stage, then a final score. */
 export function DealWalkRunner({ process, initialWalk, onExit, onRestart }: Props) {
   const { choicesById } = useContent()
+  const marks = useMarks()
   const [walk, setWalk] = useState(initialWalk)
   const [selected, setSelected] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -52,6 +55,23 @@ export function DealWalkRunner({ process, initialWalk, onExit, onRestart }: Prop
   }, [choice, order])
 
   const shownSelection = result ? result.selectedOptionId : selected
+
+  useTeachMe(
+    stage && choice
+      ? {
+          title: `${process.title}: ${stage.title}`,
+          parts: [
+            ["Deal process", process.title],
+            ["Stage", stage.title],
+            ["Multiple-choice question", choice.prompt],
+            ["Options", choice.options.map((o) => `- ${o.text}`).join("\n")],
+            ["Correct answer", choice.options.find((o) => o.id === choice.correctOptionId)?.text],
+            ["The app's explanation", choice.explanation.join("\n\n")],
+          ],
+          conceptIds: choice.conceptIds,
+        }
+      : null,
+  )
 
   const select = useCallback(
     (optionId: string) => {
@@ -123,6 +143,7 @@ export function DealWalkRunner({ process, initialWalk, onExit, onRestart }: Prop
     choiceD: () => options[3] && select(options[3].id),
     choiceE: () => options[4] && select(options[4].id),
     choiceContinue: advance,
+    flag: () => choice && void updateMark(choice.id, "choice", { flagged: !marks.get(choice.id)?.flagged }),
   })
 
   const score = walkScore(walk, process)
@@ -131,7 +152,7 @@ export function DealWalkRunner({ process, initialWalk, onExit, onRestart }: Prop
     <header className="shrink-0 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <p className="flex min-w-0 items-center gap-2 text-sm font-medium">
-          <span className="size-2 shrink-0 rounded-full bg-primary shadow-[0_0_10px_var(--primary)]" aria-hidden />
+          <span className="size-2 shrink-0 rounded-full bg-primary" aria-hidden />
           <span className="truncate">
             {process.title}
             <span className="font-normal text-muted-foreground"> · Deal Walk</span>
@@ -154,13 +175,13 @@ export function DealWalkRunner({ process, initialWalk, onExit, onRestart }: Prop
   let body
   if (finished) {
     body = (
-      <div className="study-card flex h-full flex-col overflow-y-auto px-6 py-8 sm:px-10" data-testid="walk-score">
-        <div className="mx-auto w-full max-w-2xl">
-          <h1 className="font-serif text-3xl font-semibold">Deal walk complete</h1>
+      <div className="study-card flex max-h-full flex-col overflow-y-auto px-6 py-7 sm:px-8" data-testid="walk-score">
+        <div className="w-full">
+          <h1 className="font-display text-3xl font-semibold">Deal walk complete</h1>
           <p className="mt-2 text-lg" data-testid="walk-score-text">
             You scored {score.correct} out of {score.total}.
           </p>
-          <ul className="mt-6 divide-y divide-white/[0.07] rounded-xl border border-white/[0.07] bg-black/15">
+          <ul className="mt-6 divide-y divide-[var(--hairline)] rounded-sm border border-[var(--hairline)] bg-[var(--inset)]">
             {process.stages.map((s, i) => {
               const r = walk.results[s.id]
               return (
@@ -191,7 +212,7 @@ export function DealWalkRunner({ process, initialWalk, onExit, onRestart }: Prop
   } else if (!stage || !choice) {
     body = (
       <Panel className="m-auto w-full max-w-xl p-8" data-testid="walk-missing">
-        <h1 className="font-serif text-xl font-semibold">This stage is unavailable</h1>
+        <h1 className="font-display text-xl font-semibold">This stage is unavailable</h1>
         <p className="mt-2 text-muted-foreground">Its question is no longer in the content. Return to the process list to start again.</p>
       </Panel>
     )
@@ -211,6 +232,7 @@ export function DealWalkRunner({ process, initialWalk, onExit, onRestart }: Prop
         onSubmit={() => void submit()}
         onNext={() => void next()}
         nextLabel={walk.stageIndex + 1 >= total ? "See score" : "Next stage"}
+        markId={choice.id}
       />
     )
   }

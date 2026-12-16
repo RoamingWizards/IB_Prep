@@ -3,7 +3,7 @@
 import type { Difficulty, QuickMathQuestion } from "../content/types.ts"
 import { clean, GENERATED_CATEGORIES, TEMPLATES, seededRng, type Rng, type Template } from "./quickMathGen.ts"
 
-export const SESSION_LENGTHS = [5, 10, 20] as const
+export const SESSION_LENGTHS = [5, 10, 20, 50] as const
 export type SessionLength = (typeof SESSION_LENGTHS)[number]
 export type Mode = "untimed" | "timed"
 export const DIFFICULTIES: Difficulty[] = ["easy", "medium", "hard"]

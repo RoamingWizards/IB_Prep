@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from "react"
+import type { ButtonHTMLAttributes, Ref } from "react"
 import { cn } from "@/lib/utils"
 
 export type Tone = "neutral" | "blue" | "violet" | "again" | "hard" | "good" | "easy"
@@ -10,6 +10,7 @@ interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
   /** Pressed-in movement; set for keyboard activation so it matches a mouse click. */
   pressed?: boolean
   solid?: boolean
+  ref?: Ref<HTMLButtonElement>
 }
 
 export function GlowButton({

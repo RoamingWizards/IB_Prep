@@ -14,7 +14,10 @@ export type ThemeKey = keyof ColourTheme
 export const THEME_KEYS: ThemeKey[] = ["background", "panel", "accent", "text"]
 export const THEME_LABEL: Record<ThemeKey, string> = { background: "Background", panel: "Panels", accent: "Accent", text: "Text" }
 
-export const DEFAULT_THEME: ColourTheme = { background: "#050c0c", panel: "#0b1615", accent: "#2fd18b", text: "#e8f1ee" }
+/** Ink ground, graphite panels, ember accent, bone text. */
+export const DEFAULT_THEME: ColourTheme = { background: "#0b0b0c", panel: "#131315", accent: "#f65a1a", text: "#f2f2f3" }
+/** The default before the 0.2 restyle. A saved theme equal to it was never really chosen, so it moves to the new default. */
+export const LEGACY_DEFAULT_THEME: ColourTheme = { background: "#050c0c", panel: "#0b1615", accent: "#2fd18b", text: "#e8f1ee" }
 
 export interface Preset {
   id: string
@@ -23,7 +26,8 @@ export interface Preset {
 }
 
 export const PRESETS: Preset[] = [
-  { id: "emerald", name: "Emerald", theme: DEFAULT_THEME },
+  { id: "ember", name: "Ember", theme: DEFAULT_THEME },
+  { id: "emerald", name: "Emerald", theme: { background: "#080b0b", panel: "#101514", accent: "#2fd18b", text: "#ecf2f0" } },
   { id: "midnight", name: "Midnight blue", theme: { background: "#070b14", panel: "#0e1626", accent: "#5b9bff", text: "#e6ecf7" } },
   { id: "violet", name: "Violet", theme: { background: "#0a0813", panel: "#131022", accent: "#8b7cf6", text: "#ece9f8" } },
   { id: "amber", name: "Amber", theme: { background: "#0e0b06", panel: "#1a1510", accent: "#e8ac4e", text: "#f3ecdf" } },
@@ -67,7 +71,7 @@ export function contrastRatio(a: string, b: string): number {
 
 /** Whichever of near-black or near-white reads better on `background`. */
 export function readableOn(background: string): string {
-  return contrastRatio(background, "#04130d") >= contrastRatio(background, "#ffffff") ? "#04130d" : "#ffffff"
+  return contrastRatio(background, "#0b0b0c") >= contrastRatio(background, "#ffffff") ? "#0b0b0c" : "#ffffff"
 }
 
 export const isLight = (theme: ColourTheme) => luminance(theme.background) > 0.4
@@ -88,7 +92,8 @@ export function colourDistance(a: string, b: string): number {
 export function sanitizeTheme(raw: unknown): ColourTheme {
   const r = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {}
   const pick = (k: ThemeKey) => (isHex(r[k]) ? (r[k] as string).toLowerCase() : DEFAULT_THEME[k])
-  return { background: pick("background"), panel: pick("panel"), accent: pick("accent"), text: pick("text") }
+  const theme = { background: pick("background"), panel: pick("panel"), accent: pick("accent"), text: pick("text") }
+  return sameTheme(theme, LEGACY_DEFAULT_THEME) ? DEFAULT_THEME : theme
 }
 
 export const sameTheme = (a: ColourTheme, b: ColourTheme) => THEME_KEYS.every((k) => a[k].toLowerCase() === b[k].toLowerCase())
@@ -127,6 +132,9 @@ export function themeVariables(t: ColourTheme): Record<string, string> {
   const light = isLight(t)
   const status = light ? STATUS_LIGHT : STATUS_DARK
   const panelDeep = mix(t.panel, t.background, 0.55)
+  // Two surface steps above the panel and the hairline between them, all from the panel towards the text colour.
+  const inset = mix(t.panel, t.text, light ? 0.03 : 0.035)
+  const hairline = mix(t.panel, t.text, light ? 0.12 : 0.085)
   const accentText = mix(t.accent, t.text, light ? 0.1 : 0.62)
   return {
     "color-scheme": light ? "light" : "dark",
@@ -141,21 +149,21 @@ export function themeVariables(t: ColourTheme): Record<string, string> {
     "--secondary": mix(t.panel, t.text, 0.07),
     "--secondary-foreground": t.text,
     "--muted": mix(t.background, t.panel, 0.6),
-    "--muted-foreground": mix(t.text, t.background, 0.4),
+    "--muted-foreground": mix(t.text, t.background, 0.42),
     "--accent": mix(t.panel, t.accent, 0.2),
     "--accent-foreground": t.text,
     "--destructive": status.again,
-    "--border": `rgb(${triple(t.accent)} / 0.16)`,
-    "--input": `rgb(${triple(t.accent)} / 0.2)`,
+    "--border": hairline,
+    "--input": hairline,
     "--ring": t.accent,
     "--chart-1": t.accent,
-    "--sidebar": mix(t.background, t.panel, 0.4),
+    "--sidebar": t.background,
     "--sidebar-foreground": t.text,
     "--sidebar-primary": t.accent,
     "--sidebar-primary-foreground": readableOn(t.accent),
     "--sidebar-accent": mix(t.panel, t.accent, 0.2),
     "--sidebar-accent-foreground": t.text,
-    "--sidebar-border": `rgb(${triple(t.accent)} / 0.12)`,
+    "--sidebar-border": hairline,
     "--sidebar-ring": t.accent,
     "--grade-again": status.again,
     "--grade-hard": status.hard,
@@ -173,8 +181,12 @@ export function themeVariables(t: ColourTheme): Record<string, string> {
     "--accent-rgb": triple(t.accent),
     "--text-rgb": triple(t.text),
     "--accent-text": accentText,
+    "--accent-hover": mix(t.accent, light ? "#000000" : "#ffffff", light ? 0.12 : 0.16),
+    "--inset": inset,
+    "--hairline": hairline,
+    "--hairline-rgb": triple(hairline),
     "--accent-soft": mix(t.accent, t.background, 0.5),
-    // Tailwind's white and black utilities (bg-white/5, border-white/10, bg-black/20) follow the theme: a light wash
+    // Tailwind's white and black utilities (bg-white/5, border-[var(--hairline)], bg-[var(--inset)]) follow the theme: a light wash
     // in the text colour on dark themes and a dark wash on light ones, and a shade in the background colour.
     "--color-white": t.text,
     "--color-black": light ? mix(t.text, t.background, 0.15) : "#000000",

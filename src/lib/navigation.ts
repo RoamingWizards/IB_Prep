@@ -9,10 +9,16 @@ export interface Preset {
   flashcards?: FlashcardSelection
   /** A Quick Maths category. */
   quickMathCategory?: string
+  /** Particular flashcards, in this order. */
+  cardIds?: string[]
 }
 
 /** What to preselect on arrival. Pure; the destination screen applies it without saving it. */
 export function presetFor(target: PracticeTarget): Preset {
+  if ((target.mode === "questions" || target.mode === "scenarios") && target.cardIds) return { mode: target.mode, cardIds: target.cardIds }
+  if ((target.mode === "questions" || target.mode === "scenarios") && target.flagged) {
+    return { mode: target.mode, flashcards: { category: null, subcategory: null, mastery: "flagged", size: null } }
+  }
   if ((target.mode === "questions" || target.mode === "scenarios") && target.category) {
     return { mode: target.mode, flashcards: { category: target.category, subcategory: target.subcategory ?? null, mastery: "all", size: null } }
   }

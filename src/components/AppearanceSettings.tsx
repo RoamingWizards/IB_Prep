@@ -26,7 +26,7 @@ function ColourRow({ id, value, onChange }: { id: ThemeKey; value: string; onCha
         type="color"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="h-10 w-14 cursor-pointer rounded-lg border border-white/12 bg-transparent p-1"
+        className="h-10 w-14 cursor-pointer rounded-sm border border-[var(--hairline)] bg-transparent p-1"
         aria-label={`${THEME_LABEL[id]} colour picker`}
         data-testid={`colour-picker-${id}`}
       />
@@ -44,7 +44,7 @@ function ColourRow({ id, value, onChange }: { id: ThemeKey; value: string; onCha
           if (parsed) onChange(parsed)
         }}
         onBlur={() => setTyped(null)}
-        className="h-10 w-28 rounded-xl border border-white/12 bg-black/25 px-3 font-mono text-sm uppercase outline-none transition-colors hover:border-white/25 focus-visible:ring-2 focus-visible:ring-ring aria-[invalid=true]:border-destructive"
+        className="h-10 w-28 rounded-sm border border-[var(--hairline)] bg-[var(--inset)] px-3 font-mono text-sm uppercase outline-none transition-colors hover:border-[rgb(var(--text-rgb)/0.25)] focus-visible:ring-2 focus-visible:ring-ring aria-[invalid=true]:border-destructive"
       />
       {invalid && <span className="text-xs text-destructive">Use six hex digits, such as #2fd18b.</span>}
     </div>
@@ -61,7 +61,7 @@ export function AppearanceSettings() {
     <Panel className="p-6" id="appearance-settings" data-testid="appearance-settings">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 className="text-lg font-medium">Appearance</h2>
+          <h2 className="font-display text-lg font-bold tracking-tight">Appearance</h2>
           <p className="mt-1 text-sm text-muted-foreground">Choose a preset or set your own colours. Changes apply to every screen straight away and are saved on this device.</p>
         </div>
         <GlowButton className="h-10 px-4 text-sm" disabled={isDefault} onClick={restoreDefaults} onMouseUp={(e) => e.currentTarget.blur()} data-testid="restore-theme">
@@ -81,8 +81,8 @@ export function AppearanceSettings() {
               onClick={() => setTheme(p.theme)}
               onMouseUp={(e) => e.currentTarget.blur()}
               className={cn(
-                "flex items-center justify-between gap-3 rounded-xl border border-white/12 bg-black/20 px-4 py-3 text-left text-sm transition-colors outline-none hover:border-white/30 focus-visible:ring-2 focus-visible:ring-ring",
-                active && "border-primary/70 bg-primary/10 shadow-[0_0_24px_-8px_var(--primary)]",
+                "flex items-center justify-between gap-3 rounded-sm border border-[var(--hairline)] bg-[var(--inset)] px-4 py-3 text-left text-sm transition-colors outline-none hover:border-[rgb(var(--text-rgb)/0.25)] focus-visible:ring-2 focus-visible:ring-ring",
+                active && "border-primary bg-[var(--inset)]",
               )}
             >
               <span className="flex items-center gap-2 font-medium">
@@ -91,7 +91,7 @@ export function AppearanceSettings() {
               </span>
               <span className="flex -space-x-1" aria-hidden>
                 {THEME_KEYS.map((k) => (
-                  <span key={k} className="size-5 rounded-full border border-white/25" style={{ background: p.theme[k] }} />
+                  <span key={k} className="size-5 rounded-full border border-[rgb(var(--text-rgb)/0.25)]" style={{ background: p.theme[k] }} />
                 ))}
               </span>
             </button>
@@ -126,7 +126,7 @@ export function AppearanceSettings() {
       <h3 className="mt-6 mb-3 text-sm font-medium">Preview</h3>
       <div className="panel-inset grid gap-4 p-5 sm:grid-cols-[minmax(0,1fr)_auto]" data-testid="theme-preview">
         <div>
-          <p className="font-serif text-xl font-semibold">Discounted cash flow</p>
+          <p className="font-display text-xl font-semibold">Discounted cash flow</p>
           <p className="mt-1 text-sm">Body text is shown in the text colour.</p>
           <p className="mt-1 text-sm text-muted-foreground">Secondary text is a softer version of it.</p>
           <p className="mt-2 text-sm text-primary">An accent link or selected item</p>

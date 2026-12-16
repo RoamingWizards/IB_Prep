@@ -3,13 +3,13 @@
 //
 // A backup is one JSON file holding everything the app keeps on the device: imported content, all progress (History,
 // unfinished drafts, Behavioural answers and sessions) and settings. It is a plain, unencrypted file.
-import { validatePack, type KnownIds } from "../content/validate.ts"
+import { jsonProblem, validatePack, type KnownIds } from "../content/validate.ts"
 import type { ContentPack } from "../content/types.ts"
 
 export const BACKUP_KIND = "ib-prep-backup"
 export const BACKUP_VERSION = 1
 /** The database versions this build writes and can restore. A backup from a newer build is refused. */
-export const PROGRESS_DB_VERSION = 6
+export const PROGRESS_DB_VERSION = 7
 export const CONTENT_DB_VERSION = 6
 export const MAX_BACKUP_BYTES = 250 * 1024 * 1024
 export const THEME_MIRROR_KEY = "ib-prep-theme"
@@ -18,6 +18,8 @@ export interface StoreSpec {
   name: string
   /** True for a store whose records are `{ key, value }` pairs (the key-value "meta" store). */
   keyValue?: boolean
+  /** The progress database version that added the store. A backup from an earlier version may leave it out. */
+  since?: number
 }
 
 export const PROGRESS_STORES: StoreSpec[] = [
@@ -33,6 +35,9 @@ export const PROGRESS_STORES: StoreSpec[] = [
   { name: "behaviouralNotes" },
   { name: "behaviouralUserQuestions" },
   { name: "behaviouralSessions" },
+  { name: "itemMarks", since: 7 },
+  { name: "paperLboAttempts", since: 7 },
+  { name: "mockInterviews", since: 7 },
   { name: "meta", keyValue: true },
 ]
 
@@ -50,10 +55,12 @@ export const CONTENT_STORES: StoreSpec[] = [
 ]
 
 /** Settings the learner chose (kept apart from the markers of work in progress). */
-export const SETTINGS_META_KEYS = ["menuOpen", "keybinds", "theme", "selection:question", "selection:scenario", "quickMath:selection", "behavioural:selection"]
+export const SETTINGS_META_KEYS = ["menuOpen", "keybinds", "theme", "selection:question", "selection:scenario", "quickMath:selection", "behavioural:selection", "mock:settings", "paperLbo:difficulty"]
 /** Pointers to the attempt or session that was open, so a reload can resume it. They belong with study history. */
 export const IN_PROGRESS_META_KEYS = ["dealWalk:current", "threeStatements:current", "valuation:current", "quickMath:current"]
-export const PROGRESS_META_KEYS = [...SETTINGS_META_KEYS, ...IN_PROGRESS_META_KEYS]
+/** Records kept as a single value rather than a store: the Quick Maths game scoreboard. They belong with study history. */
+export const RECORD_META_KEYS = ["quickMath:scores"]
+export const PROGRESS_META_KEYS = [...SETTINGS_META_KEYS, ...IN_PROGRESS_META_KEYS, ...RECORD_META_KEYS]
 export const CONTENT_META_KEYS = ["seq", "contentVersion"]
 
 export type StoreRecords = unknown[]
@@ -92,7 +99,9 @@ export const GROUPS: Group[] = [
   { id: "dealWalks", label: "Deal Walk progress and results", progress: ["walks", "choiceAttempts"] },
   { id: "statements", label: "Three Statements attempts, including unfinished drafts", progress: ["statementAttempts"] },
   { id: "valuation", label: "Valuation Builder attempts, including unfinished drafts", progress: ["valuationAttempts"] },
-  { id: "quickMaths", label: "Quick Maths sessions and results", progress: ["quickMathSessions", "quickMathResults"] },
+  { id: "quickMaths", label: "Quick Maths sessions, results and game scores", progress: ["quickMathSessions", "quickMathResults"], meta: RECORD_META_KEYS },
+  { id: "mock", label: "Mock interviews and Paper LBO attempts", progress: ["mockInterviews", "paperLboAttempts"] },
+  { id: "marks", label: "Your flags and notes on questions", progress: ["itemMarks"] },
   { id: "behavioural", label: "Behavioural answers, bullets, your own questions and practice sessions", progress: ["behaviouralNotes", "behaviouralUserQuestions", "behaviouralSessions"] },
   { id: "content", label: "Imported content (concepts, questions, exercises) and the import log", content: CONTENT_STORES.filter((s) => !s.keyValue).map((s) => s.name) },
   { id: "settings", label: "Settings: keybinds, appearance, filters and menu state", meta: SETTINGS_META_KEYS },
@@ -119,18 +128,19 @@ export const DELETE_SCOPES: DeleteScope[] = [
   {
     id: "study",
     title: "Delete study history",
-    progress: stores(["flashcards", "dealWalks", "statements", "valuation", "quickMaths"]),
-    meta: IN_PROGRESS_META_KEYS,
+    progress: stores(["flashcards", "dealWalks", "statements", "valuation", "quickMaths", "mock"]),
+    meta: [...IN_PROGRESS_META_KEYS, ...RECORD_META_KEYS],
     content: [],
     settings: false,
     removes: [
       "Flashcard ratings, sessions and the review schedule",
       "Deal Walk progress and results",
       "Three Statements and Valuation Builder attempts, including unfinished drafts",
-      "Quick Maths sessions and results",
+      "Quick Maths sessions, results and the game scoreboard",
+      "Mock interviews and Paper LBO attempts",
       "Everything shown in History for those modes, and the Dashboard figures built from them",
     ],
-    keeps: ["Behavioural answers, your own questions and practice sessions", "Imported content", "Settings and appearance"],
+    keeps: ["Your flags and notes", "Behavioural answers, your own questions and practice sessions", "Imported content", "Settings and appearance"],
   },
   {
     id: "behavioural",
@@ -156,6 +166,7 @@ export const DELETE_SCOPES: DeleteScope[] = [
     removes: [
       "All study history and unfinished drafts",
       "All Behavioural answers, your own questions and practice sessions",
+      "All your flags and notes",
       "All imported content and the import log (the content bundled with the app stays)",
       "All settings: keybinds, appearance, filters and menu state",
     ],
@@ -220,6 +231,9 @@ const SHAPES: Record<string, { key: string; check: Check }> = {
   behaviouralNotes: { key: "questionId", check: (r) => (str(r.questionId) && typeof r.answer === "string" && typeof r.bullets === "string" ? null : "needs questionId, answer and bullets") },
   behaviouralUserQuestions: { key: "id", check: (r) => (typeof r.id === "string" && r.id.startsWith("bu-") && str(r.title) && str(r.prompt) && str(r.category) ? null : "needs a bu- id, title, prompt and category") },
   behaviouralSessions: { key: "id", check: (r) => (str(r.questionId) && oneOf(r.outcome, ["needs-work", "ready"]) && num(r.at) && typeof r.reflection === "string" ? null : "needs questionId, outcome, at and reflection") },
+  itemMarks: { key: "itemId", check: (r) => (str(r.itemId) && oneOf(r.kind, ["question", "scenario", "choice"]) && typeof r.flagged === "boolean" && typeof r.note === "string" ? null : "needs itemId, kind, flagged and note") },
+  paperLboAttempts: { key: "id", check: (r) => (str(r.id) && isObj(r.case) && isObj(r.entries) && oneOf(r.status, ["draft", "submitted"]) ? null : "needs id, case, entries and status") },
+  mockInterviews: { key: "id", check: (r) => (str(r.id) && Array.isArray(r.rounds) && num(r.index) && oneOf(r.status, ["active", "complete", "abandoned"]) ? null : "needs id, rounds, index and status") },
   // content
   concepts: { key: "id", check: (r) => (isObj(r.item) && num(r.seq) ? null : "needs seq and item") },
   exercises: { key: "id", check: (r) => (isObj(r.item) && num(r.seq) ? null : "needs seq and item") },
@@ -267,7 +281,7 @@ export async function validateBackup(text: string, known: KnownIds): Promise<Bac
   try {
     raw = JSON.parse(text)
   } catch (err) {
-    return { ok: false, errors: [`The file is not valid JSON, so it is not a complete backup (${err instanceof Error ? err.message : String(err)}). A cut-off or edited file looks like this.`] }
+    return { ok: false, errors: [jsonProblem(err, "This file is not a complete backup: it is not readable JSON text. A file that was cut off, edited, or is not an IB Prep backup looks like this.")] }
   }
   if (!isObj(raw)) return { ok: false, errors: ["The file must contain a JSON object."] }
   if (raw.kind !== BACKUP_KIND) {
@@ -290,6 +304,8 @@ export async function validateBackup(text: string, known: KnownIds): Promise<Bac
     for (const extra of Object.keys(db.stores)) if (!known.has(extra)) warnings.push(`${name}.${extra}: not a store this app uses; it is ignored.`)
     for (const spec of specs) {
       const records = db.stores[spec.name]
+      // A backup made before a store existed simply has nothing for it.
+      if (records === undefined && spec.since && name === "progress" && typeof app.progressDbVersion === "number" && app.progressDbVersion < spec.since) continue
       if (!Array.isArray(records)) {
         errors.push(`${name}.${spec.name}: missing or not a list.`)
         continue
@@ -330,6 +346,7 @@ export async function validateBackup(text: string, known: KnownIds): Promise<Bac
   for (const [db, specs] of [["progress", PROGRESS_STORES], ["content", CONTENT_STORES]] as const) {
     for (const s of specs) {
       const declared = (backup.counts[db] as Record<string, number>)[s.name]
+      if (declared === undefined && backup[db].stores[s.name] === undefined && s.since) continue
       const actual = backup[db].stores[s.name].length
       if (declared !== actual) errors.push(`counts.${db}.${s.name}: the file says ${declared} but holds ${actual}. Records are missing or were added by hand.`)
     }
@@ -345,6 +362,8 @@ export async function validateBackup(text: string, known: KnownIds): Promise<Bac
   if (backup.integrity?.algorithm !== "SHA-256" || backup.integrity.digest !== digest) errors.push("The integrity check failed: the file was changed or damaged after it was made, so it cannot be trusted.")
   if (errors.length > 0) return { ok: false, errors: errors.slice(0, 60) }
 
+  // Stores this backup predates are restored empty.
+  for (const spec of PROGRESS_STORES) if (backup.progress.stores[spec.name] === undefined) backup.progress.stores[spec.name] = []
   const metaKeys = backup.progress.stores.meta.map((m) => (m as { key: string }).key)
   return {
     ok: true,

@@ -62,7 +62,7 @@ export function QuestionForm({ initial, editing, categories, onSave, onCancel }:
 
   return (
     <Panel className="p-6" data-testid="question-form">
-      <h2 className="font-serif text-xl font-semibold">{editing ? "Edit your question" : initial ? "Your own copy" : "New question"}</h2>
+      <h2 className="font-display text-xl font-semibold">{editing ? "Edit your question" : initial ? "Your own copy" : "New question"}</h2>
       <p className="mt-1 text-sm text-muted-foreground">Your questions are kept with your own answers and are never changed by content imports.</p>
       <form className="mt-5 space-y-4" onSubmit={(e) => void submit(e)}>
         <div>

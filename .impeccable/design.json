@@ -1,0 +1,487 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-15T20:39:45.543449+00:00",
+  "title": "Design System: IB Prep",
+  "extensions": {
+    "colorMeta": {
+      "ember": {
+        "role": "primary",
+        "displayName": "Ember",
+        "cssVariable": "--primary",
+        "tonalRamp": [
+          "oklch(15% 0.063 40)",
+          "oklch(25% 0.095 40)",
+          "oklch(35% 0.127 40)",
+          "oklch(45% 0.158 40)",
+          "oklch(55% 0.19 40)",
+          "oklch(68% 0.149 40)",
+          "oklch(80% 0.111 40)",
+          "oklch(95% 0.063 40)"
+        ],
+        "note": "Default (Ember preset). Every theme colour is derived at run time from background/panel/accent/text in src/lib/theme.ts."
+      },
+      "spark": {
+        "role": "primary",
+        "displayName": "Spark",
+        "cssVariable": "--accent-hover",
+        "tonalRamp": [
+          "oklch(15% 0.063 42)",
+          "oklch(25% 0.095 42)",
+          "oklch(35% 0.127 42)",
+          "oklch(45% 0.158 42)",
+          "oklch(55% 0.19 42)",
+          "oklch(68% 0.149 42)",
+          "oklch(80% 0.111 42)",
+          "oklch(95% 0.063 42)"
+        ]
+      },
+      "ember-text": {
+        "role": "primary",
+        "displayName": "Ember Text",
+        "cssVariable": "--accent-text",
+        "tonalRamp": [
+          "oklch(15% 0.063 40)",
+          "oklch(25% 0.095 40)",
+          "oklch(35% 0.127 40)",
+          "oklch(45% 0.158 40)",
+          "oklch(55% 0.19 40)",
+          "oklch(68% 0.149 40)",
+          "oklch(80% 0.111 40)",
+          "oklch(95% 0.063 40)"
+        ]
+      },
+      "ember-wash": {
+        "role": "primary",
+        "displayName": "Ember Wash",
+        "cssVariable": "--accent",
+        "tonalRamp": [
+          "oklch(15% 0.063 40)",
+          "oklch(25% 0.095 40)",
+          "oklch(35% 0.127 40)",
+          "oklch(45% 0.158 40)",
+          "oklch(55% 0.19 40)",
+          "oklch(68% 0.149 40)",
+          "oklch(80% 0.111 40)",
+          "oklch(95% 0.063 40)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "cssVariable": "--background",
+        "tonalRamp": [
+          "oklch(15% 0.001 286)",
+          "oklch(25% 0.002 286)",
+          "oklch(35% 0.003 286)",
+          "oklch(45% 0.003 286)",
+          "oklch(55% 0.004 286)",
+          "oklch(68% 0.003 286)",
+          "oklch(80% 0.002 286)",
+          "oklch(95% 0.001 286)"
+        ]
+      },
+      "graphite": {
+        "role": "neutral",
+        "displayName": "Graphite",
+        "cssVariable": "--card",
+        "tonalRamp": [
+          "oklch(15% 0.001 286)",
+          "oklch(25% 0.002 286)",
+          "oklch(35% 0.003 286)",
+          "oklch(45% 0.003 286)",
+          "oklch(55% 0.004 286)",
+          "oklch(68% 0.003 286)",
+          "oklch(80% 0.002 286)",
+          "oklch(95% 0.001 286)"
+        ]
+      },
+      "panel-deep": {
+        "role": "neutral",
+        "displayName": "Panel Deep",
+        "cssVariable": "--panel-deep",
+        "tonalRamp": [
+          "oklch(15% 0.001 286)",
+          "oklch(25% 0.002 286)",
+          "oklch(35% 0.003 286)",
+          "oklch(45% 0.003 286)",
+          "oklch(55% 0.004 286)",
+          "oklch(68% 0.003 286)",
+          "oklch(80% 0.002 286)",
+          "oklch(95% 0.001 286)"
+        ]
+      },
+      "slate": {
+        "role": "neutral",
+        "displayName": "Slate",
+        "cssVariable": "--inset",
+        "tonalRamp": [
+          "oklch(15% 0.001 286)",
+          "oklch(25% 0.002 286)",
+          "oklch(35% 0.003 286)",
+          "oklch(45% 0.003 286)",
+          "oklch(55% 0.004 286)",
+          "oklch(68% 0.003 286)",
+          "oklch(80% 0.002 286)",
+          "oklch(95% 0.001 286)"
+        ]
+      },
+      "filament": {
+        "role": "neutral",
+        "displayName": "Filament",
+        "cssVariable": "--hairline",
+        "tonalRamp": [
+          "oklch(15% 0.001 286)",
+          "oklch(25% 0.002 286)",
+          "oklch(35% 0.003 286)",
+          "oklch(45% 0.003 286)",
+          "oklch(55% 0.004 286)",
+          "oklch(68% 0.003 286)",
+          "oklch(80% 0.002 286)",
+          "oklch(95% 0.001 286)"
+        ]
+      },
+      "bone": {
+        "role": "neutral",
+        "displayName": "Bone",
+        "cssVariable": "--foreground",
+        "tonalRamp": [
+          "oklch(15% 0.001 286)",
+          "oklch(25% 0.002 286)",
+          "oklch(35% 0.003 286)",
+          "oklch(45% 0.003 286)",
+          "oklch(55% 0.004 286)",
+          "oklch(68% 0.003 286)",
+          "oklch(80% 0.002 286)",
+          "oklch(95% 0.001 286)"
+        ]
+      },
+      "ash": {
+        "role": "neutral",
+        "displayName": "Ash",
+        "cssVariable": "--muted-foreground",
+        "tonalRamp": [
+          "oklch(15% 0.001 286)",
+          "oklch(25% 0.002 286)",
+          "oklch(35% 0.003 286)",
+          "oklch(45% 0.003 286)",
+          "oklch(55% 0.004 286)",
+          "oklch(68% 0.003 286)",
+          "oklch(80% 0.002 286)",
+          "oklch(95% 0.001 286)"
+        ]
+      },
+      "grade-again": {
+        "role": "semantic",
+        "displayName": "Again",
+        "cssVariable": "--grade-again",
+        "tonalRamp": [
+          "oklch(15% 0.063 12)",
+          "oklch(25% 0.095 12)",
+          "oklch(35% 0.127 12)",
+          "oklch(45% 0.158 12)",
+          "oklch(55% 0.19 12)",
+          "oklch(68% 0.149 12)",
+          "oklch(80% 0.111 12)",
+          "oklch(95% 0.063 12)"
+        ],
+        "lightThemeValue": "#c8294a"
+      },
+      "grade-hard": {
+        "role": "semantic",
+        "displayName": "Hard",
+        "cssVariable": "--grade-hard",
+        "tonalRamp": [
+          "oklch(15% 0.063 75)",
+          "oklch(25% 0.095 75)",
+          "oklch(35% 0.127 75)",
+          "oklch(45% 0.158 75)",
+          "oklch(55% 0.19 75)",
+          "oklch(68% 0.149 75)",
+          "oklch(80% 0.111 75)",
+          "oklch(95% 0.063 75)"
+        ],
+        "lightThemeValue": "#a8650b"
+      },
+      "grade-good": {
+        "role": "semantic",
+        "displayName": "Good",
+        "cssVariable": "--grade-good",
+        "tonalRamp": [
+          "oklch(15% 0.063 260)",
+          "oklch(25% 0.095 260)",
+          "oklch(35% 0.127 260)",
+          "oklch(45% 0.158 260)",
+          "oklch(55% 0.19 260)",
+          "oklch(68% 0.149 260)",
+          "oklch(80% 0.111 260)",
+          "oklch(95% 0.063 260)"
+        ],
+        "lightThemeValue": "#1f5fd1"
+      },
+      "grade-easy": {
+        "role": "semantic",
+        "displayName": "Easy",
+        "cssVariable": "--grade-easy",
+        "tonalRamp": [
+          "oklch(15% 0.063 160)",
+          "oklch(25% 0.095 160)",
+          "oklch(35% 0.127 160)",
+          "oklch(45% 0.158 160)",
+          "oklch(55% 0.19 160)",
+          "oklch(68% 0.149 160)",
+          "oklch(80% 0.111 160)",
+          "oklch(95% 0.063 160)"
+        ],
+        "lightThemeValue": "#0e7f55"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Page titles, uppercase, via .page-title."
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "Headline numbers; KPI 2.5rem, meter 3rem, totals 1.5rem."
+      },
+      "title": {
+        "displayName": "Panel title",
+        "purpose": "Panel heads, sentence case."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Descriptions, list rows, options."
+      },
+      "button": {
+        "displayName": "Button",
+        "purpose": "Uppercase tracked button labels."
+      },
+      "label": {
+        "displayName": "Mono label",
+        "purpose": "Field labels, timestamps, column heads, units."
+      },
+      "tag": {
+        "displayName": "Status tag",
+        "purpose": "Bordered uppercase status and badges."
+      },
+      "axis": {
+        "displayName": "Chart axis",
+        "purpose": "All text inside chart SVGs."
+      }
+    },
+    "shadows": [
+      {
+        "name": "none",
+        "value": "none",
+        "purpose": "The system is flat; depth is hairlines and two surface steps."
+      },
+      {
+        "name": "ember-edge",
+        "value": "inset 0 0 0 1px var(--primary)",
+        "purpose": "Doubles a border to mark the selected or dashboard-targeted item. A border, not elevation."
+      }
+    ],
+    "motion": [
+      {
+        "name": "press",
+        "value": "transform 90ms; translateY(1px) scale(0.985)",
+        "purpose": "Button and option press."
+      },
+      {
+        "name": "state",
+        "value": "150ms",
+        "purpose": "Border and background state changes."
+      },
+      {
+        "name": "ease-out-expo",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Skill Tree unlock, ring fill, panel entry."
+      },
+      {
+        "name": "ease-settle",
+        "value": "cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "purpose": "Progress fill, slide-in of the next card."
+      },
+      {
+        "name": "flip",
+        "value": "420ms cubic-bezier(0.4, 0.1, 0.2, 1)",
+        "purpose": "Flashcard flip."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "opacity 160ms linear",
+        "purpose": "Replaces every movement under prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      },
+      {
+        "name": "tall",
+        "value": "min-height 800px (rail next-up card)"
+      }
+    ],
+    "themePresets": [
+      "Ember (default) #0b0b0c / #131315 / #f65a1a / #f2f2f3",
+      "Emerald",
+      "Midnight blue",
+      "Violet",
+      "Amber",
+      "Graphite",
+      "Light"
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Solid ember; once per view, for that view's main action.",
+      "html": "<button class=\"ds-btn-primary\">Start session</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;gap:.5rem;height:40px;padding:0 16px;border-radius:var(--radius);border:1px solid transparent;background:var(--primary);color:var(--primary-foreground);font-family: var(--font-sans);font-weight:600;font-size:.8125rem;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;transition:background 150ms,transform 90ms}.ds-btn-primary:hover{background:var(--accent-hover)}.ds-btn-primary:active{transform:translateY(1px) scale(.985)}.ds-btn-primary:focus-visible{outline:2px solid var(--ring);outline-offset:2px}"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Default button: hairline border, uppercase tracked label.",
+      "html": "<button class=\"ds-btn-outline\">Reveal <kbd>Space</kbd></button>",
+      "css": ".ds-btn-outline{display:inline-flex;align-items:center;gap:.5rem;height:40px;padding:0 16px;border-radius:var(--radius);border:1px solid var(--hairline);background:transparent;color:var(--foreground);font-family: var(--font-sans);font-weight:600;font-size:.8125rem;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;transition:background 150ms,border-color 150ms,transform 90ms}.ds-btn-outline:hover{background:rgb(var(--text-rgb)/.06);border-color:rgb(var(--text-rgb)/.5)}.ds-btn-outline:active{transform:translateY(1px) scale(.985)}.ds-btn-outline:focus-visible{outline:2px solid var(--ring);outline-offset:2px}.ds-btn-outline kbd{font-family:var(--font-mono);font-size:.6875rem;letter-spacing:0;opacity:.6}"
+    },
+    {
+      "name": "Status Tag",
+      "kind": "chip",
+      "refersTo": "status-tag",
+      "description": "Bordered mono uppercase status; colour from --tag triple.",
+      "html": "<span class=\"ds-tag\">Not studied</span> <span class=\"ds-tag ds-tag-strong\">Strong</span> <span class=\"ds-tag ds-tag-accent\">Empty</span>",
+      "css": ".ds-tag{display:inline-flex;align-items:center;height:22px;padding:0 7px;border-radius:2px;border:1px solid rgb(var(--tag,var(--text-rgb))/.55);color:rgb(var(--tag,var(--text-rgb)));font-family:var(--font-mono);font-size:.625rem;font-weight:500;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}.ds-tag-strong{--tag:var(--easy-rgb)}.ds-tag-accent{--tag:var(--accent-rgb)}"
+    },
+    {
+      "name": "Panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "Graphite surface, hairline border, head row with hairline beneath.",
+      "html": "<section class=\"ds-panel\"><header class=\"ds-panel-head\"><h2>Readiness</h2><span class=\"ds-mono\">12W</span></header><div class=\"ds-panel-body\"><p class=\"ds-fig\">27<span>/ 100</span></p></div></section>",
+      "css": ".ds-panel{background:var(--card);border:1px solid var(--hairline);border-radius:var(--radius);color:var(--foreground);font-family: var(--font-sans);max-width:340px}.ds-panel-head{display:flex;align-items:center;justify-content:space-between;padding:.95rem 1.25rem;border-bottom:1px solid var(--hairline)}.ds-panel-head h2{margin:0;font-size:.9375rem;font-weight:600}.ds-mono{font-family:var(--font-mono);font-size:.6875rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted-foreground)}.ds-panel-body{padding:20px}.ds-fig{margin:0;font-family:var(--font-display);font-weight:700;font-size:3rem;line-height:1;font-variant-numeric:tabular-nums}.ds-fig span{margin-left:.5rem;font-family:var(--font-mono);font-size:.75rem;font-weight:400;color:var(--muted-foreground)}"
+    },
+    {
+      "name": "Choice Option",
+      "kind": "custom",
+      "refersTo": "choice-option",
+      "description": "Multiple-choice row: slate inset, mono letter marker; selected is an ember edge.",
+      "html": "<button class=\"ds-choice\"><span class=\"ds-marker\">A</span>Enterprise value rises</button><button class=\"ds-choice\" data-state=\"selected\"><span class=\"ds-marker\">B</span>Equity value is unchanged</button>",
+      "css": ".ds-choice{--tone:var(--text-rgb);display:flex;width:100%;max-width:420px;align-items:center;gap:.875rem;margin-bottom:8px;padding:.875rem 1rem;border-radius:var(--radius);border:1px solid var(--hairline);background:var(--inset);color:var(--foreground);font-family: var(--font-sans);font-size:.9375rem;text-align:left;cursor:pointer;transition:border-color 150ms,background 150ms}.ds-choice:hover{border-color:rgb(var(--text-rgb)/.3)}.ds-choice:focus-visible{outline:2px solid var(--ring);outline-offset:2px}.ds-choice[data-state=selected]{--tone:var(--accent-rgb);border-color:rgb(var(--tone)/.85);background:rgb(var(--tone)/.08)}.ds-marker{display:inline-flex;min-width:1.75rem;height:1.75rem;align-items:center;justify-content:center;border-radius:2px;border:1px solid rgb(var(--tone)/.45);color:rgb(var(--tone));font-family:var(--font-mono);font-size:.75rem;font-weight:500}"
+    },
+    {
+      "name": "Rail",
+      "kind": "nav",
+      "refersTo": "rail-item",
+      "description": "Ink rail; active item has slate fill and a 2px ember left edge.",
+      "html": "<nav class=\"ds-rail\"><a class=\"ds-rail-item\" aria-current=\"page\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"9\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"5\"/><rect x=\"14\" y=\"12\" width=\"7\" height=\"9\"/><rect x=\"3\" y=\"16\" width=\"7\" height=\"5\"/></svg>Dashboard</a><a class=\"ds-rail-item\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M2 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2zM22 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z\"/></svg>Questions</a></nav>",
+      "css": ".ds-rail{display:flex;flex-direction:column;gap:4px;width:224px;padding:8px;background:var(--sidebar);border-right:1px solid var(--hairline);font-family: var(--font-sans);}.ds-rail-item{position:relative;display:flex;align-items:center;gap:12px;height:40px;padding:0 12px;border-radius:2px;color:var(--muted-foreground);font-size:.875rem;cursor:pointer;transition:background 150ms,color 150ms}.ds-rail-item:hover{background:var(--inset);color:var(--foreground)}.ds-rail-item:focus-visible{outline:2px solid var(--ring)}.ds-rail-item[aria-current=page]{background:var(--inset);color:var(--foreground);font-weight:500}.ds-rail-item[aria-current=page]::before{content:'';position:absolute;top:0;bottom:0;left:0;width:2px;background:var(--primary)}"
+    },
+    {
+      "name": "Tabs",
+      "kind": "nav",
+      "refersTo": "tabs",
+      "description": "Text tabs over a hairline; selected or hovered gets a 2px ember underline.",
+      "html": "<nav class=\"ds-tabs\"><a aria-current=\"true\">Appearance</a><a>Keybinds</a><a>Content</a></nav>",
+      "css": ".ds-tabs{display:flex;gap:24px;border-bottom:1px solid var(--hairline);font-family: var(--font-sans);font-size:.875rem;color:var(--muted-foreground)}.ds-tabs a{margin-bottom:-1px;padding:10px 0;border-bottom:2px solid transparent;cursor:pointer;transition:border-color 150ms,color 150ms}.ds-tabs a:hover,.ds-tabs a[aria-current]{border-color:var(--primary);color:var(--foreground)}.ds-tabs a:focus-visible{outline:none;border-color:var(--primary)}"
+    },
+    {
+      "name": "Segmented Control",
+      "kind": "chip",
+      "refersTo": "segmented-option-active",
+      "description": "Mono uppercase range/metric switch; selected gains slate fill and hairline.",
+      "html": "<div class=\"ds-seg\" role=\"radiogroup\"><button>4W</button><button>8W</button><button aria-checked=\"true\">12W</button><button>26W</button></div>",
+      "css": ".ds-seg{display:flex;gap:2px}.ds-seg button{height:28px;padding:0 10px;border-radius:2px;border:1px solid transparent;background:transparent;color:var(--muted-foreground);font-family:var(--font-mono);font-size:.6875rem;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transition:color 150ms}.ds-seg button:hover{color:var(--foreground)}.ds-seg button:focus-visible{outline:2px solid var(--ring)}.ds-seg button[aria-checked=true]{border-color:var(--hairline);background:var(--inset);color:var(--foreground)}"
+    },
+    {
+      "name": "Meter",
+      "kind": "custom",
+      "refersTo": "gauge",
+      "description": "Straight meter: hairline scale, ash fill, ember tick at the value.",
+      "html": "<div class=\"ds-meter\"><div class=\"ds-meter-line\"></div><div class=\"ds-meter-fill\" style=\"width:27%\"></div><div class=\"ds-meter-tick\" style=\"left:27%\"></div></div>",
+      "css": ".ds-meter{position:relative;width:300px;height:12px}.ds-meter-line{position:absolute;left:0;right:0;top:50%;height:1px;background:var(--hairline)}.ds-meter-fill{position:absolute;left:0;top:50%;height:3px;transform:translateY(-50%);background:rgb(var(--text-rgb)/.28)}.ds-meter-tick{position:absolute;top:0;width:2px;height:12px;transform:translateX(-50%);background:var(--primary)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Tooled Instrument",
+    "overview": "**Creative North Star: \"The Tooled Instrument\"**\n\nIB Prep looks like a piece of dark, machined test equipment on a desk: an ink ground, graphite panels set into it, and 1px filament hairlines doing the work that shadows and glows do elsewhere. Nothing is lit from behind. The only colour that speaks is ember, and it speaks once per view, at the point where the learner should act next: the current bar in a trend, the active edge of the rail, the selected tab's underline, the recommended concept, the frontier of the Skill Tree, the one solid primary button.\n\nThe density is that of an analytics console. Figures are large and plain (Space Grotesk at 700), their units and axes are small mono annotations, and body copy is quiet Inter. Secondary series are drawn in ash, never in a second hue, so the eye goes to ember first and to the fixed grade colours only where right and wrong are being reported.\n\nEvery colour is derived at run time from four choices (background, panel, accent, text) in `src/lib/theme.ts`. Ember is the default preset; Emerald, Midnight blue, Violet, Amber, Graphite and Light are recolours of the same style, not different styles. Components therefore read theme tokens only, never literal colours. The app keeps its own name, IB Prep, and its own mark: a rising line cut in ink out of a solid accent tile.",
+    "keyCharacteristics": [
+      "Ink ground, graphite panels, slate insets; two surface steps and nothing more.",
+      "1px hairlines for all separation; no shadows, glows, gradients or halos.",
+      "One 4px corner everywhere (2px on tags and small markers).",
+      "One ember mark per view, pointing at where to act.",
+      "Display figures in Space Grotesk, body in Inter, labels, units, axes and status in JetBrains Mono.",
+      "Fixed grade colours for again / hard / good / easy, independent of the theme."
+    ],
+    "rules": [
+      {
+        "name": "The One Mark Rule",
+        "body": "Each view has one ember mark that points at where to act. If two things on a screen are ember, one of them is wrong.",
+        "section": "colors"
+      },
+      {
+        "name": "The Ash, Not a Hue, Rule",
+        "body": "A second data series is drawn in ash (bone at reduced opacity or the muted foreground), never in a second accent colour.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tokens Only Rule",
+        "body": "Components and stylesheets take colour from theme variables (`--primary`, `--card`, `--inset`, `--hairline`, `--accent-rgb`, `--text-rgb`, `--grade-*`), never literal hex or rgb, because Settings \u2192 Appearance recolours the whole app at run time. Alpha is applied to RGB triples: `rgb(var(--accent-rgb) / 0.45)`.",
+        "section": "colors"
+      },
+      {
+        "name": "The Fixed Verdict Rule",
+        "body": "Right and wrong always use the grade colours, whatever accent the learner picks, and never carry meaning by colour alone: levels and results are also written out.",
+        "section": "colors"
+      },
+      {
+        "name": "The Capitals Have a Job Rule",
+        "body": "Uppercase belongs to page titles, buttons, mono labels and status tags. Panel titles and body stay sentence case, and long-label link buttons (practice links that carry a whole exercise name) drop to sentence case at normal tracking.",
+        "section": "typography"
+      },
+      {
+        "name": "The Annotation Rule",
+        "body": "Units, axes, timestamps and statuses are mono; the value they annotate is display or body. A figure and its unit never share a face.",
+        "section": "typography"
+      },
+      {
+        "name": "The Hairline Rule",
+        "body": "Separation is a 1px filament line. If something needs to stand out, change its border, not its shadow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** take every colour from theme tokens so all seven presets recolour the screen correctly.",
+      "**Do** separate surfaces with 1px filament hairlines and the graphite / slate surface steps.",
+      "**Do** keep to one ember mark per view, and make solid ember the view's single primary action.",
+      "**Do** draw secondary data in ash and current or recommended data in ember.",
+      "**Do** set page titles in uppercase Space Grotesk 700, figures in Space Grotesk with tabular numbers, and units, axes, labels and tags in JetBrains Mono.",
+      "**Do** use the fixed grade colours for right, wrong and mastery levels, with the level also written out.",
+      "**Do** give every movement a reduced-motion fade.",
+      "**Do** keep the IB Prep name and the ember-tile rising-line mark."
+    ],
+    "donts": [
+      "**Don't** use drop shadows, glows, halos, blurred backdrops or gradient fills.",
+      "**Don't** introduce a second accent hue for a second data series.",
+      "**Don't** hard-code hex or rgb values in components or stylesheets.",
+      "**Don't** round corners beyond 4px on rectangles.",
+      "**Don't** make more than one button per view solid ember.",
+      "**Don't** uppercase body copy, panel titles or long practice-link labels.",
+      "**Don't** let the accent stand in for right or wrong; grade colours are fixed.",
+      "**Don't** borrow another product's name, logo or branding from the mood references."
+    ]
+  }
+}

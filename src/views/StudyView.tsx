@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { ListFilter } from "lucide-react"
 import { Flashcard } from "@/components/Flashcard"
 import { GradeBar, type GradeFeedback } from "@/components/GradeBar"
@@ -14,8 +14,9 @@ import {
   type Rating,
   type Session,
 } from "@/lib/db"
-import { useShortcutHandlers } from "@/lib/keybindsContext"
+import { useKeybinds, useShortcutHandlers } from "@/lib/keybindsContext"
 import { nextState } from "@/lib/scheduler"
+import { flaggedIds, updateMark, useMarks } from "@/lib/marks"
 import {
   activeFilterCount,
   buildSelectionQueue,
@@ -35,9 +36,21 @@ const LABEL: Record<ExerciseKind, string> = {
 
 const emptyCounts = (): Record<Rating, number> => ({ again: 0, hard: 0, good: 0, easy: 0 })
 
-/** `preset` is a topic chosen by a link from another screen: used for this visit and never saved. */
-export function StudyView({ kind, preset }: { kind: ExerciseKind; preset?: Selection }) {
+/**
+ * `preset` is a topic chosen by a link from another screen, and `cardIds` a list of particular cards (from the
+ * Library): either is used for this visit only and never saved.
+ */
+export function StudyView({ kind, preset, cardIds }: { kind: ExerciseKind; preset?: Selection; cardIds?: string[] }) {
   const { exercisesFor, exercisesById } = useContent()
+  const marks = useMarks()
+  const flagKey = useKeybinds().label("flag")
+  const flagged = useMemo(() => flaggedIds(marks, kind), [marks, kind])
+  // The queue is built from the flags as they were when it was built; unflagging a card mid-session keeps it.
+  const flaggedRef = useRef(flagged)
+  useEffect(() => {
+    flaggedRef.current = flagged
+  }, [flagged])
+  const [chosen, setChosen] = useState(cardIds)
   const [states, setStates] = useState<Map<string, CardState> | null>(null)
   const [queue, setQueue] = useState<string[]>([])
   const [position, setPosition] = useState(0)
@@ -53,12 +66,14 @@ export function StudyView({ kind, preset }: { kind: ExerciseKind; preset?: Selec
   const timers = useRef<number[]>([])
   const slide = useSlideSequence()
   const presetRef = useRef(preset)
+  const chosenRef = useRef(cardIds)
 
   /** (Re)builds the queue for a selection and starts a fresh session. */
   const begin = useCallback(
-    (sel: Selection, loaded: Map<string, CardState>) => {
+    (sel: Selection, loaded: Map<string, CardState>, ids?: string[]) => {
       setStates(loaded)
-      setQueue(buildSelectionQueue(exercisesFor(kind), sel, loaded))
+      const own = new Set(exercisesFor(kind).map((e) => e.id))
+      setQueue(ids ? ids.filter((id) => own.has(id)) : buildSelectionQueue(exercisesFor(kind), sel, loaded, flaggedRef.current))
       setPosition(0)
       setDone(0)
       setRevealed(false)
@@ -75,7 +90,7 @@ export function StudyView({ kind, preset }: { kind: ExerciseKind; preset?: Selec
     ]).then(([loaded, sel]) => {
       if (cancelled) return
       setSelection(sel)
-      begin(sel, loaded)
+      begin(sel, loaded, chosenRef.current)
     })
     const pending = timers.current
     return () => {
@@ -90,6 +105,7 @@ export function StudyView({ kind, preset }: { kind: ExerciseKind; preset?: Selec
       setSelection(sel)
       void saveSelection(kind, sel)
       setPanelOpen(false)
+      setChosen(undefined)
       begin(sel, states)
     },
     [states, kind, begin],
@@ -178,6 +194,7 @@ export function StudyView({ kind, preset }: { kind: ExerciseKind; preset?: Selec
     hard: () => !panelOpen && void submit("hard"),
     good: () => !panelOpen && void submit("good"),
     easy: () => !panelOpen && void submit("easy"),
+    flag: () => !panelOpen && exercise && void updateMark(exercise.id, exercise.kind, { flagged: !marks.get(exercise.id)?.flagged }),
   })
 
   if (!states) return null
@@ -200,7 +217,7 @@ export function StudyView({ kind, preset }: { kind: ExerciseKind; preset?: Selec
       <ListFilter className="size-4" aria-hidden />
       Filters
       {activeFilters > 0 && (
-        <span className="rounded-full bg-primary/25 px-1.5 text-xs text-[var(--accent-text)]" data-testid="filters-count">
+        <span className="rounded-sm border border-[var(--hairline)] px-1.5 font-mono text-[0.6875rem] text-foreground" data-testid="filters-count">
           {activeFilters}
         </span>
       )}
@@ -211,13 +228,13 @@ export function StudyView({ kind, preset }: { kind: ExerciseKind; preset?: Selec
     <header className="relative z-20 shrink-0 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <p className="flex min-w-0 items-center gap-2 text-sm font-medium">
-          <span className="size-2 shrink-0 rounded-full bg-primary shadow-[0_0_10px_var(--primary)]" aria-hidden />
+          <span className="size-2 shrink-0 rounded-full bg-primary" aria-hidden />
           {exercise ? (
             <span className="truncate">
               {exercise.category}
               <span className="font-normal text-muted-foreground">
-                {"  "}
-                {exercise.subcategory} · {LABEL[kind]}
+                {" › "}
+                {exercise.subcategory} · {chosen ? "From the Library" : LABEL[kind]}
               </span>
             </span>
           ) : (
@@ -238,6 +255,7 @@ export function StudyView({ kind, preset }: { kind: ExerciseKind; preset?: Selec
         <SessionFilters
           exercises={exercises}
           states={states}
+          flagged={flagged}
           selection={selection}
           onApply={applySelection}
           onClose={() => setPanelOpen(false)}
@@ -247,21 +265,23 @@ export function StudyView({ kind, preset }: { kind: ExerciseKind; preset?: Selec
   )
 
   if (!exercise) {
-    const counts = masteryCounts(exercises, selection, states)
+    const counts = masteryCounts(exercises, selection, states, flagged)
     return (
       <div className="flex h-full min-h-0 flex-col gap-4">
         {header}
         <div className="m-auto w-full max-w-xl" data-testid="queue-empty">
           <Panel glow="blue" className="p-8">
-            <h1 className="font-serif text-2xl font-semibold">
+            <h1 className="font-display text-2xl font-semibold">
               {done > 0 ? "Session complete" : selection.mastery === "due" ? "Nothing due" : "No cards match"}
             </h1>
             <p className="mt-2 text-muted-foreground">
               {done > 0
                 ? `You reviewed ${done} ${done === 1 ? "card" : "cards"}. Results are saved in History.`
                 : selection.mastery === "due"
-                  ? "Every card in this selection is scheduled for later. You can still practise, weakest cards first."
-                  : "No cards fit these filters. Change the topic or mastery filter to see more."}
+                  ? "Every card in this selection is scheduled for later. You can still practise them now, weakest first."
+                  : selection.mastery === "flagged" && counts.flagged === 0
+                    ? `No cards in this selection are flagged. Use Flag on a card${flagKey ? `, or press ${flagKey},` : ""} to keep it here for later.`
+                    : "No cards fit these filters. Change the topic or review status filter to see more."}
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               <GlowButton

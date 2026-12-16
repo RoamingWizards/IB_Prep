@@ -12,7 +12,7 @@ This records what the app was checked to do. It is not legal advice and makes no
 
 | Where | What |
 | --- | --- |
-| IndexedDB `ib-prep-progress` | flashcard ratings/sessions/schedule, Deal Walk results, Three Statements and Valuation attempts and drafts, Quick Maths results, Behavioural answers/bullets/own questions/sessions, settings (keybinds, filters, menu, theme) and in-progress pointers |
+| IndexedDB `ib-prep-progress` | flashcard ratings/sessions/schedule, Deal Walk results, Three Statements and Valuation attempts and drafts, Quick Maths results, Paper LBO attempts, mock interviews, flags and notes on questions, Behavioural answers/bullets/own questions/sessions, settings (keybinds, filters, menu, theme) and in-progress pointers |
 | IndexedDB `ib-prep-content` | imported content packs and the import log |
 | localStorage `ib-prep-theme` | a copy of the four theme colours, so the theme applies before first paint |
 
@@ -30,7 +30,7 @@ One JSON file (`kind: "ib-prep-backup"`, version 1) containing both databases an
 
 ## Deletion scopes
 
-- Study history: flashcard, Deal Walk, Three Statements, Valuation, Quick Maths data and drafts. Keeps Behavioural data, content, settings.
+- Study history: flashcard, Deal Walk, Three Statements, Valuation, Quick Maths, Paper LBO and mock interview data and drafts. Keeps flags and notes, Behavioural data, content, settings.
 - Behavioural answers: answers, own questions, practice sessions. Keeps everything else.
 - All app data: everything above plus imported content and settings (bundled content stays). Requires typing DELETE.
 

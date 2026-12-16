@@ -9,11 +9,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { AskPanel } from "@/components/ai/AskPanel"
+import { FlagButton, NoteEditor } from "@/components/MarkControls"
 import { FlipCard, GlowButton, Panel } from "@/components/kit"
+import { describeExercise } from "@/lib/aiPrompts"
 import { useContent } from "@/content/contentContext"
 import { useKeybinds } from "@/lib/keybindsContext"
 import type { Exercise, StatementRow, StatementTable } from "@/content/types"
 import { cn } from "@/lib/utils"
+import { useTeachMe } from "@/lib/teachMe"
 
 function formatValue(v: number | null, format: StatementRow["format"]) {
   if (v === null) return ""
@@ -94,18 +98,21 @@ function Front({ exercise, onReveal }: { exercise: Exercise; onReveal: () => voi
       aria-label="Reveal answer"
       data-interactive="true"
       data-testid="card-front"
-      className="study-card flex h-full flex-col px-6 py-6 outline-none sm:px-10 sm:py-8"
+      className="study-card flex h-full flex-col px-6 py-6 outline-none sm:px-12 sm:py-8 lg:px-16"
       onClick={onClick}
       onKeyDown={(e) => {
         // Enter activates the card unless the shared shortcut handler already used the key.
         if (e.key === "Enter" && !e.defaultPrevented) onReveal()
       }}
     >
-      <p className="text-sm text-muted-foreground">{exercise.title}</p>
+      <div className="flex items-start justify-between gap-4">
+        <p className="min-w-0 text-sm text-muted-foreground">{exercise.title}</p>
+        <FlagButton itemId={exercise.id} kind={exercise.kind} />
+      </div>
       <div className="thin-scroll flex min-h-0 flex-1 flex-col overflow-y-auto py-6">
         {/* my-auto centres short content but lets tall content start at the top and scroll */}
-        <div className="mx-auto my-auto w-full max-w-3xl">
-          <p className="font-serif text-[clamp(1.5rem,2.4vw,2.5rem)] leading-[1.3] font-semibold">
+        <div className="my-auto w-full">
+          <p className="font-display text-[clamp(1.5rem,2.4vw,2.5rem)] leading-[1.3] font-semibold">
             {exercise.prompt}
           </p>
           {exercise.givens && (
@@ -124,7 +131,7 @@ function Front({ exercise, onReveal }: { exercise: Exercise; onReveal: () => voi
         {flipKey ? (
           <>
             Click the card or press{" "}
-            <kbd className="rounded border border-white/15 bg-white/5 px-1.5 py-0.5 text-xs">{flipKey}</kbd>{" "}
+            <kbd className="rounded border border-[var(--hairline)] bg-[var(--inset)] px-1.5 py-0.5 text-xs">{flipKey}</kbd>{" "}
             to reveal the answer
           </>
         ) : (
@@ -141,27 +148,30 @@ function Back({ exercise, onHide }: { exercise: Exercise; onHide: () => void }) 
   const flipKey = label("flip")
   return (
     <div className="study-card flex h-full flex-col" data-testid="card-back">
-      <div className="flex items-center justify-between gap-4 border-b border-white/[0.07] px-6 py-3.5">
+      <div className="flex items-center justify-between gap-4 border-b border-[var(--hairline)] px-6 py-3.5 sm:px-12 lg:px-16">
         <GlowButton
           tone="neutral"
-          className="h-8 px-3 text-sm"
+          className="h-8 shrink-0 px-3 text-sm whitespace-nowrap"
           onClick={onHide}
         >
           <ArrowLeft className="size-4" aria-hidden />
           Show question
           {flipKey && <kbd>{flipKey}</kbd>}
         </GlowButton>
-        <p className="truncate text-sm text-muted-foreground">{exercise.title}</p>
+        <div className="flex min-w-0 items-center gap-3">
+          <p className="truncate text-sm text-muted-foreground">{exercise.title}</p>
+          <FlagButton itemId={exercise.id} kind={exercise.kind} />
+        </div>
       </div>
 
       <div
-        className="thin-scroll min-h-0 flex-1 overflow-y-auto px-6 py-6 sm:px-10"
+        className="thin-scroll min-h-0 flex-1 overflow-y-auto px-6 py-6 sm:px-12 sm:py-8 lg:px-16"
         data-testid="answer"
         tabIndex={0}
         aria-label="Answer"
       >
-        <div className="mx-auto w-full max-w-3xl space-y-7">
-          <div className="max-w-[66ch] space-y-3.5 text-base leading-[1.7]">
+        <div className="w-full space-y-7">
+          <div className=" space-y-3.5 text-base leading-[1.7]">
             {exercise.answer.map((p, i) => (
               <p key={i}>{p}</p>
             ))}
@@ -198,6 +208,22 @@ function Back({ exercise, onHide }: { exercise: Exercise; onHide: () => void }) 
               })}
             </ul>
           </Section>
+
+          <NoteEditor key={`note-${exercise.id}`} itemId={exercise.id} kind={exercise.kind} />
+
+          <AskPanel
+            key={exercise.id}
+            className="self-start"
+            context={describeExercise([
+              ["Type", exercise.kind === "scenario" ? "Scenario" : "Interview question"],
+              ["Topic", `${exercise.category} › ${exercise.subcategory}`],
+              ["Question", exercise.prompt],
+              ["Given", exercise.givens?.map((g) => `${g.label}: ${g.value}`).join("\n")],
+              ["The app's model answer", exercise.answer.join("\n\n")],
+              ["Formulas", exercise.formulas?.map((f) => `${f.label} = ${f.expression}`).join("\n")],
+            ])}
+            suggestions={["Explain this more simply", "Why does this work?", "Give me a worked example with numbers", "What follow-up question might an interviewer ask?"]}
+          />
         </div>
       </div>
     </div>
@@ -213,6 +239,18 @@ interface Props {
 
 /** Shared card for Questions and Scenarios: question face, flipping to the answer face. */
 export function Flashcard({ exercise, revealed, onReveal, onHide }: Props) {
+  useTeachMe({
+    title: exercise.title,
+    parts: [
+      ["Type", exercise.kind === "scenario" ? "Scenario" : "Interview question"],
+      ["Topic", `${exercise.category} › ${exercise.subcategory}`],
+      ["Question", exercise.prompt],
+      ["Given", exercise.givens?.map((g) => `${g.label}: ${g.value}`).join("\n")],
+      ["The app's model answer", exercise.answer.join("\n\n")],
+      ["Formulas", exercise.formulas?.map((f) => `${f.label} = ${f.expression}`).join("\n")],
+    ],
+    conceptIds: exercise.conceptIds,
+  })
   return (
     <FlipCard
       flipped={revealed}
