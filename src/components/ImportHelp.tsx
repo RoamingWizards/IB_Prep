@@ -3,27 +3,8 @@ import { Check, Copy, Download, HelpCircle, X } from "lucide-react"
 import { GlowButton } from "@/components/kit"
 import { selectClass } from "@/components/behavioural/fields"
 import { useContent } from "@/content/contentContext"
-import behaviouralExample from "@/content/examples/behavioural.json"
-import conceptsExample from "@/content/examples/concepts.json"
-import dealWalksExample from "@/content/examples/deal-walks.json"
-import questionsExample from "@/content/examples/questions.json"
-import quickMathsExample from "@/content/examples/quick-maths.json"
-import scenariosExample from "@/content/examples/scenarios.json"
-import threeStatementsExample from "@/content/examples/three-statements.json"
-import valuationExample from "@/content/examples/valuation.json"
+import { exampleText } from "@/content/examples"
 import { buildInstructions, HELP_MODES, type HelpMode } from "@/lib/importHelp"
-
-const EXAMPLES: Record<HelpMode, unknown> = {
-  questions: questionsExample,
-  scenarios: scenariosExample,
-  "deal-walks": dealWalksExample,
-  "three-statements": threeStatementsExample,
-  valuation: valuationExample,
-  "quick-maths": quickMathsExample,
-  behavioural: behaviouralExample,
-  concepts: conceptsExample,
-}
-const exampleText = (mode: HelpMode) => JSON.stringify(EXAMPLES[mode], null, 2)
 
 /** Copies text, falling back to a hidden text area where the clipboard API is unavailable. */
 async function copyText(text: string): Promise<boolean> {
@@ -56,10 +37,10 @@ export function HelpButton({ open, onToggle }: { open: boolean; onToggle: () => 
       aria-controls="import-help"
       title="Import help"
       data-testid="help-button"
-      className="group fixed right-3.5 bottom-4 z-[60] flex size-10 items-center justify-center rounded-full border border-primary/40 bg-card text-primary shadow-[0_8px_24px_-8px_rgb(0_0_0/0.7)] transition-colors outline-none hover:bg-primary/15 focus-visible:ring-2 focus-visible:ring-ring"
+      className="group fixed right-3.5 bottom-4 z-[60] flex size-10 items-center justify-center rounded-sm border border-[var(--hairline)] bg-card text-muted-foreground transition-colors outline-none hover:text-foreground hover:border-[rgb(var(--text-rgb)/0.3)] focus-visible:ring-2 focus-visible:ring-ring"
     >
       <HelpCircle className="size-5" aria-hidden />
-      <span role="tooltip" className="pointer-events-none absolute right-12 rounded-lg border border-white/10 bg-popover px-2.5 py-1 text-xs whitespace-nowrap text-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+      <span role="tooltip" className="pointer-events-none absolute right-12 rounded-sm border border-[var(--hairline)] bg-popover px-2.5 py-1 text-xs whitespace-nowrap text-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
         Import help
       </span>
     </button>
@@ -109,7 +90,7 @@ export function ImportHelpPanel({ onClose }: { onClose: () => void }) {
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-lg font-medium">Prepare content with an LLM</h2>
+            <h2 className="font-display text-lg font-bold tracking-tight">Prepare content with an LLM</h2>
             <p className="mt-1 text-sm text-muted-foreground">Have a chat assistant write a content pack for the mode you choose, then import it.</p>
           </div>
           <button
@@ -118,7 +99,7 @@ export function ImportHelpPanel({ onClose }: { onClose: () => void }) {
             onClick={onClose}
             aria-label="Close import help"
             data-testid="help-close"
-            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors outline-none hover:bg-white/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex size-8 shrink-0 items-center justify-center rounded-sm text-muted-foreground transition-colors outline-none hover:bg-[rgb(var(--text-rgb)/0.1)] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           >
             <X className="size-4" aria-hidden />
           </button>
@@ -162,22 +143,22 @@ export function ImportHelpPanel({ onClose }: { onClose: () => void }) {
             The instructions contain the format for that mode, a valid example, and the concept IDs that already exist, so the assistant can reference them without inventing any. They ask for plain JSON with no Markdown fences.
           </li>
           <li>
-            Save the reply as a file ending in <code className="rounded bg-white/10 px-1">.json</code>.
+            Save the reply as a file ending in <code className="rounded bg-[rgb(var(--text-rgb)/0.1)] px-1">.json</code>.
           </li>
           <li>
             Open <strong>Settings → Content → Import pack</strong> and choose the file. Read the <strong>preview</strong>: it lists what will be added and what will update existing items. Nothing is stored until you confirm.
           </li>
           <li>
-            If the app lists validation errors, paste the whole list back to the assistant and ask for the complete corrected JSON. You can also check a file with <code className="rounded bg-white/10 px-1">npm run validate-content -- file.json</code>.
+            If the app lists validation errors, paste the whole list back to the assistant and ask for the complete corrected JSON. You can also check a file with <code className="rounded bg-[rgb(var(--text-rgb)/0.1)] px-1">npm run validate-content -- file.json</code>.
           </li>
         </ol>
-        <p className="mt-3 rounded-xl border border-primary/25 bg-primary/[0.06] p-3 text-sm" data-testid="help-merge-note">
+        <p className="mt-3 rounded-sm border border-primary/25 bg-primary/[0.06] p-3 text-sm" data-testid="help-merge-note">
           Imports <strong>merge by ID</strong>: a new ID adds an item, and an ID that already exists <strong>updates (replaces) that item</strong>. Nothing is deleted, collections you leave out are untouched, and your progress is never changed.
         </p>
 
         <details className="mt-3 text-sm">
           <summary className="cursor-pointer text-muted-foreground select-none">Preview the instructions that will be copied</summary>
-          <pre className="thin-scroll mt-2 max-h-56 overflow-auto rounded-xl bg-black/30 p-3 text-xs leading-relaxed whitespace-pre-wrap" data-testid="help-preview">
+          <pre className="thin-scroll mt-2 max-h-56 overflow-auto rounded-sm bg-[var(--inset)] p-3 text-xs leading-relaxed whitespace-pre-wrap" data-testid="help-preview">
             {instructions}
           </pre>
         </details>

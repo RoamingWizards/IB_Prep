@@ -20,13 +20,19 @@ Last updated 2026-10-05. Statuses below were checked against the code, not the p
 | 5 | Three-statement visualiser | **Implemented** | Three Statements mode: editable income statement, cash flow statement and balance sheet from prepared JSON, grading, results, and a step-by-step solution with arrows. Details below. There is still no live accounting engine, by design. |
 | 6 | Quick Maths | **Implemented** | Quick Maths mode: category, difficulty and length (5/10/20) selectors, untimed and timed practice, locally generated arithmetic, percentage, fraction, multiple and EV-bridge questions plus authored finance questions, saved sessions, History and per-category stats. Details below. |
 | 7 | Shared concept mastery / dashboard | **Implemented** | One documented, deterministic mastery calculation (`docs/MASTERY.md`) over saved results from every mode, with self-rated and graded evidence kept apart, and a Dashboard with strengths, weaknesses, evidence counts and recommended practice with links. Details below. |
-| 8 | Skill tree | **Implemented** | Skill Tree mode (React Flow): concepts as nodes coloured by mastery, authored prerequisite links, legend, topic filter, details and practice links. Details below. |
+| 8 | Skill tree | **Implemented** | Skill Tree mode (since Dec 2026 its own fixed fan layout, no React Flow; see `docs/MASTERY.md`). Originally React Flow: concepts as nodes coloured by mastery, authored prerequisite links, legend, topic filter, details and practice links. Details below. |
 | 9 | Valuation Builder | **Implemented** | Valuation Builder mode (React Flow): step bank with distractors, drag or click to add, draggable bubbles, floating directional edges, keyboard connect/remove, graded by relationships against accepted graphs, solution view, History, drafts. Details below. |
 | 10 | Bubble chronology exercises | **Pending** | Not started. |
 | 11 | Behavioural | **Implemented** | Behavioural mode: provided and your own questions, answer frameworks (STAR), self-review checklists, autosaved answers and bullets kept apart from content, timed practice, Needs work / Ready ratings with reflections, History and a separate personal export. Details below. |
 | 12 | macOS packaging | **Implemented (unsigned)** | Electron + electron-builder produce an arm64 .app and DMG; signing and notarisation are outstanding. See `docs/PACKAGING.md`. |
 
-Next up: bubble chronology exercises (item 10).
+| 13 | Mock interview | **Implemented** | Mock Interview mode: technical, mental maths, Deal Walk and behavioural rounds with advisory times, resume, results, History, optional AI interviewer follow-up. |
+| 14 | Paper LBO | **Implemented** | Paper LBO mode (its own menu page): generated cases in three difficulties, eight marked figures with working, drafts that resume, History. |
+| 15 | Flags and notes | **Implemented** | Flag and note on questions, scenarios and Deal Walk questions; "Flagged by you" filter; F shortcut; kept in progress storage and backups. |
+| 16 | Library search | **Implemented** | Library mode: keyword search over all content with type and flag/note filters, item preview and links to practise. |
+| 17 | Command palette (⌘K) | **Pending** | Requested for later. |
+
+Next up: bubble chronology exercises (item 10), then the command palette (item 17).
 
 ## Already built (outside the numbered roadmap)
 - **Questions and Scenarios:** one shared flashcard (prompt, optional givens, 3D flip to the answer, key concepts, formulas, statement tables) with Again/Hard/Good/Easy grading, a simple SM-2 style scheduler and a review queue that puts due weak cards first, then new cards.
@@ -246,7 +252,7 @@ Version 0.1.0 (previously 0.0.0), with a README (`README.md`, screenshots in `do
 
 The bundled pack is now `content-packs/ib-interview-core.json` (`BUNDLED_CONTENT_VERSION` `interview-core-2026-10-12-v2`), with the same item counts. Its exercise, concept, process and stage IDs were renamed to use the `-core-` infix (for example `q-core-finance-001`, `c-core-dcf`). There is no progress migration, so saved progress, mastery and History recorded against the old IDs no longer attach to these items. Titles no longer carry a leading number, and the behavioural guidance for the `bq-core-*` questions was rewritten.
 
-## Release 0.1.1 (this change)
+## Release 0.1.1
 
 Version 0.1.1 ships the renamed content pack described above. It is published on GitHub as v0.1.1 with `IB-Prep-0.1.1-arm64.dmg` and `ib-interview-core.json` as separate assets; the v0.1.0 GitHub release was withdrawn (the `v0.1.0` tag remains). Progress saved in 0.1.0 against the old content IDs does not carry over to the renamed items.
 
@@ -285,3 +291,15 @@ Version 0.1.1 ships the renamed content pack described above. It is published on
 - Lint warns in shadcn-generated files and that `SlideStage.tsx` exports a hook beside a component.
 - Backups are not encrypted. Restore reloads the app. Cross-database atomicity relies on snapshot rollback; "delete all" runs one transaction per database; a partial failure is reported with a retry rather than rolled back. The Privacy notice is a draft with placeholders, not legal advice.
 - Pressing a grade key while the next card is still animating in can be ignored (seen when driving the packaged app very fast).
+
+## Release 0.2.0
+
+Version 0.2.0 adds Paper LBO, Mock Interview, the Library (flags and notes), the Quick Maths game and the optional AI assistant (Ask AI, Teach me, mock interviewer follow-ups, content generation) to the published app.
+
+- **AI mock marking:** a finished mock can be marked by the AI assistant. One request carries the whole interview; the reply must be a single JSON object, which `parseReview` (`src/lib/mockReview.ts`) checks field by field before anything is shown. Each round gets a grade (strong, solid, needs work, weak, not enough to judge), feedback and up to three improvements, plus an overall summary and three priorities. The review is kept as `aiReview` on the mock record (`saveMockReview`), shown when the mock is reopened and as a grade in the past interviews list, validated on restore, and never changes the mock's own marks. The marker only sees typed notes and is told to say when there is too little to judge.
+- **Teach me** is no longer offered during mock rounds.
+- **Pages fit the window:** only Dashboard, Library, History and Settings scroll as a page; everything else scrolls inside its own panel.
+- **Tests:** `npm test` runs 15 Playwright tests (`tests/`) in fresh browser contexts: the no-page-scroll rule at 1920×1080, 1440×900 and 1200×770 on every study page and open exercise, a flashcard flip and rating, Deal Walk answer locking and resume, backup and restore into an empty profile, AI mock marking (good reply, unreadable reply, no AI bridge) through a stand-in bridge, and the reply parser.
+- **Renamed to Superday:** the name users see (window, menu, DMG, `.app`, download file names, docs) is now Superday. Internal IDs are unchanged: app ID `com.ibprep.app`, the `app://ibprep/` origin, database names, the backup `kind` and storage keys. The Electron storage folder is pinned to `~/Library/Application Support/IB Prep`, so installing Superday over IB Prep keeps all data.
+- **Packaged app:** built as `Superday-0.2.0-arm64.dmg`, ad-hoc signed only (no Developer ID certificate was available, so it is not notarised). Launched with a disposable `IB_PREP_USER_DATA` folder: it started, stayed up and wrote only to that folder; the bundle contains the new screens.
+

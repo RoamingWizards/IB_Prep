@@ -1,5 +1,3 @@
-import { useId } from "react"
-
 interface Props {
   /** 0..1 */
   value: number
@@ -7,46 +5,33 @@ interface Props {
   caption: string
 }
 
-/** A semicircular gauge from red through amber to green, with the value and a one-word reading underneath. */
+/** A figure with a straight meter under it: a hairline scale with an accent tick at the value. */
 export function Gauge({ value, title, caption }: Props) {
-  const id = useId()
-  const w = 220
-  const h = 124
-  const cx = w / 2
-  const cy = 108
-  const r = 88
   const clamped = Math.min(1, Math.max(0, value))
-  const angle = Math.PI * (1 - clamped)
-  const px = cx + r * Math.cos(angle)
-  const py = cy - r * Math.sin(angle)
-  const arc = (a: number) => `M${cx - r} ${cy} A${r} ${r} 0 ${a > Math.PI / 2 ? 0 : 0} 1 ${cx + r * Math.cos(Math.PI - a)} ${cy - r * Math.sin(Math.PI - a)}`
+  const pctValue = Math.round(clamped * 100)
   return (
-    <div className="relative mx-auto" style={{ width: w, height: h }} data-testid="gauge">
-      <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`${title}: ${Math.round(clamped * 100)} percent, ${caption}`}>
-        <defs>
-          <linearGradient id={id} x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stopColor="var(--grade-again)" />
-            <stop offset="0.5" stopColor="var(--grade-hard)" />
-            <stop offset="1" stopColor="var(--grade-easy)" />
-          </linearGradient>
-        </defs>
-        <path d={`M${cx - r} ${cy} A${r} ${r} 0 0 1 ${cx + r} ${cy}`} fill="none" stroke="rgb(var(--text-rgb) / 0.09)" strokeWidth="14" strokeLinecap="round" />
-        {clamped > 0 && <path d={arc(clamped * Math.PI)} fill="none" stroke={`url(#${id})`} strokeWidth="14" strokeLinecap="round" style={{ filter: "drop-shadow(0 0 6px rgb(var(--accent-rgb) / 0.4))" }} />}
-        <circle cx={px} cy={py} r="6" fill="var(--foreground)" stroke="var(--background)" strokeWidth="2" />
-        <text x={cx - r} y={h - 2} fontSize="11" fill="var(--muted-foreground)" textAnchor="middle">
-          0
-        </text>
-        <text x={cx + r} y={h - 2} fontSize="11" fill="var(--muted-foreground)" textAnchor="middle">
-          100
-        </text>
-      </svg>
-      <div className="pointer-events-none absolute inset-x-0 top-[48px] flex flex-col items-center">
-        <span className="text-3xl font-semibold tabular-nums" data-testid="gauge-value">
-          {Math.round(clamped * 100)}
+    <div data-testid="gauge" role="img" aria-label={`${title}: ${pctValue} per cent, ${caption}`}>
+      <p className="flex items-baseline gap-2">
+        <span className="font-display text-5xl leading-none font-bold tabular-nums" data-testid="gauge-value">
+          {pctValue}
         </span>
-        <span className="text-sm text-muted-foreground" data-testid="gauge-caption">
+        <span className="font-mono text-xs text-muted-foreground">/ 100</span>
+        <span className="ml-auto text-sm text-muted-foreground" data-testid="gauge-caption">
           {caption}
         </span>
+      </p>
+      <div className="relative mt-5 h-3" aria-hidden>
+        <div className="absolute inset-x-0 top-1/2 h-px bg-[var(--hairline)]" />
+        <div className="absolute top-1/2 left-0 h-[3px] -translate-y-1/2 bg-[rgb(var(--text-rgb)/0.28)]" style={{ width: `${pctValue}%` }} />
+        {[0, 25, 50, 75, 100].map((t) => (
+          <div key={t} className="absolute top-1/2 h-1.5 w-px -translate-y-1/2 bg-[var(--hairline)]" style={{ left: `${t}%` }} />
+        ))}
+        <div className="absolute top-0 h-3 w-[2px] -translate-x-1/2 bg-primary" style={{ left: `${pctValue}%` }} />
+      </div>
+      <div className="mt-1.5 flex justify-between font-mono text-[0.625rem] text-muted-foreground">
+        <span>0</span>
+        <span>50</span>
+        <span>100</span>
       </div>
     </div>
   )

@@ -84,6 +84,8 @@ export function KeybindsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (recording.current || e.repeat || e.isComposing || isTyping(e.target)) return
+      // A modal window owns the keyboard: Escape closes it natively and no study shortcut fires behind it.
+      if (document.querySelector("dialog[open]")) return
       const combo = eventToCombo(e)
       if (!combo) return
       const current = bindingsRef.current

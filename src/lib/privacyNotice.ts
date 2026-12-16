@@ -44,14 +44,15 @@ export const NOTICE_SECTIONS: NoticeSection[] = [
     id: "local",
     heading: "What is stored on your device",
     paragraphs: [
-      s("IB Prep works offline. There are no accounts and no sign-in. Everything you create is stored in your browser's own storage on this device, in two IndexedDB databases and one small local copy of your colours:"),
+      s("Superday works offline unless you turn on the optional AI assistant in the desktop app (see Network activity). There are no accounts and no sign-in. Everything you create is stored in your browser's own storage on this device, in two IndexedDB databases and one small local copy of your colours:"),
     ],
     items: [
-      s(`Database "ib-prep-progress": ${PROGRESS_STORES.filter((x) => !x.keyValue).length} stores holding your study results, unfinished drafts, Behavioural answers, practice sessions and reflections, your own Behavioural questions, and a key-value store of settings (keybinds, appearance, filters, menu state and which attempt was open).`),
+      s(`Database "ib-prep-progress": ${PROGRESS_STORES.filter((x) => !x.keyValue).length} stores holding your study results, unfinished drafts, mock interviews and Paper LBO attempts, your flags and notes, Behavioural answers, practice sessions and reflections, your own Behavioural questions, and a key-value store of settings (keybinds, appearance, filters, menu state, which attempt was open and the Quick Maths game scoreboard).`),
       s(`Database "ib-prep-content": ${CONTENT_STORES.filter((x) => !x.keyValue).length} stores holding content you imported (concepts, questions, exercises) and a log of imports. The content that ships with the app is not stored here.`),
       s(`Local storage item "${THEME_MIRROR_KEY}": a copy of your four chosen colours, so the app can paint them straight away.`),
       s("Nothing else: no cookies, no session storage, no cache storage and no service worker were found."),
-      s("In the Mac desktop app the same data is kept in the app's own storage folder (Application Support, under \"IB Prep\") instead of a browser profile, together with a small file remembering the window size and position. It is separate from any browser copy."),
+      s("In the Mac desktop app the same data is kept in the app's own storage folder (Application Support, under \"Superday\") instead of a browser profile, together with a small file remembering the window size and position. It is separate from any browser copy."),
+      s("If you set up the optional AI assistant, the desktop app also keeps your AI settings (provider, model and service address) in a file in that folder, and your API key encrypted with the Mac's Keychain. Neither is included in backups. Removing the key in Settings → AI deletes it."),
     ],
   },
   {
@@ -68,7 +69,8 @@ export const NOTICE_SECTIONS: NoticeSection[] = [
     paragraphs: [
       s("The app's own code makes no network requests of its own: there is no analytics, telemetry, advertising, crash reporting, account system or server API, and none of the libraries it uses were found to send data. In a checked session through every screen, importing, exporting and copying, the only requests were for the app's own files from the address it was loaded from (the page, its script and stylesheet, the icon and the bundled fonts), all of them plain downloads with no data sent."),
       s("The fonts are shipped inside the app; they are not loaded from a font service."),
-      s("The Mac desktop app loads its own bundled files and blocks every other network request. Its only outside link, the React Flow credit, opens in your default browser when you click it."),
+      s("The Mac desktop app loads its own bundled files and blocks every other network request from the app's pages. Its only outside link, the React Flow credit, opens in your default browser when you click it."),
+      s("Optional AI assistant (desktop app only, off by default). If you turn it on in Settings → AI with your own provider account (for example Anthropic, OpenAI or a model running on your Mac through Ollama), the app sends requests to that provider only when you use an AI feature: generating a content pack, asking about an exercise, a Teach me lesson, a mock interviewer follow-up, or AI marking of a finished mock interview. A request contains the exercise on screen (its question, the app's answer and explanation) and anything you type into the AI box. Asking about a Behavioural answer also sends your written answer and bullet points; a mock follow-up sends the notes you typed for that question; AI marking sends the whole finished interview (every question, the app's answers, the notes you typed, your answers, marks, ratings and times). Generating a pack also sends the list of concept names. Your API key goes with each request so the provider can bill you. Nothing is sent in the background, and the provider's own terms and privacy policy apply to what it receives. AI conversations are not saved. The one exception is AI marking: its grades and suggestions are kept with that mock interview (so they are included in backups and removed when you delete study history). No AI output ever counts towards your results or mastery."),
       ["Whoever hosts the app can see ordinary information that comes with any web request, such as the time, your network address and your browser type, and may log it. That is outside the app's control. Hosting details: ", ph("hosting"), "."],
       s("The Skill Tree and Valuation Builder show a small \"React Flow\" credit. It is an ordinary link and sends nothing unless you click it, which opens the library's website in your browser."),
     ],

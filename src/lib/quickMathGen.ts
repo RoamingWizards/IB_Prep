@@ -41,8 +41,18 @@ export const GENERATED_CATEGORIES = ["Arithmetic", "Percentages", "Fractions and
 
 const int = (rng: Rng, lo: number, hi: number) => lo + Math.floor(rng() * (hi - lo + 1))
 const pick = <T>(rng: Rng, items: readonly T[]): T => items[Math.floor(rng() * items.length)]
-const pickBy = <T>(rng: Rng, d: Difficulty, easy: readonly T[], medium: readonly T[], hard: readonly T[]): T =>
-  pick(rng, d === "easy" ? easy : d === "medium" ? medium : hard)
+/** A whole number from lo to hi, never 0 (a 0% change is not a question). */
+const nonZero = (rng: Rng, lo: number, hi: number) => {
+  for (;;) {
+    const n = int(rng, lo, hi)
+    if (n !== 0) return n
+  }
+}
+/** A value from lo to hi in steps of `step`, as a clean decimal. */
+const stepIn = (rng: Rng, lo: number, hi: number, step: number) => clean(lo + step * int(rng, 0, Math.round((hi - lo) / step)))
+type Span = [lo: number, hi: number, step: number]
+/** A random value from the range for this difficulty, so the supply of questions is effectively unlimited. */
+const spanBy = (rng: Rng, d: Difficulty, easy: Span, medium: Span, hard: Span) => stepIn(rng, ...(d === "easy" ? easy : d === "medium" ? medium : hard))
 
 /** Removes floating-point noise (0.1 + 0.2) so answers are stored as the intended decimal. */
 export const clean = (n: number) => Number(n.toPrecision(12))
@@ -101,8 +111,9 @@ const multiply: Template = {
   category: "Arithmetic",
   subcategory: "Multiplication",
   build(rng, d) {
-    const a = pickBy(rng, d, [3, 4, 5, 6, 7, 8, 9], [12, 13, 14, 15, 16, 18, 24, 25], [17, 19, 23, 27, 35, 45, 48])
-    const b = pickBy(rng, d, [11, 12, 14, 15, 25], [6, 7, 8, 9, 15, 24], [12, 14, 16, 18, 22, 36])
+    // Random factors from ranges, so the supply of questions is effectively unlimited.
+    const a = d === "easy" ? int(rng, 2, 9) : d === "medium" ? int(rng, 3, 9) : int(rng, 11, 19)
+    const b = d === "easy" ? int(rng, 11, 30) : d === "medium" ? int(rng, 21, 99) : int(rng, 21, 99)
     const [small, big] = a < b ? [a, b] : [b, a]
     const tens = Math.floor(big / 10) * 10
     const rest = big - tens
@@ -123,8 +134,9 @@ const divide: Template = {
   category: "Arithmetic",
   subcategory: "Division",
   build(rng, d) {
-    const divisor = pickBy(rng, d, [2, 3, 4, 5, 6, 8], [7, 9, 12, 15, 16], [13, 14, 17, 18, 25])
-    const quotient = pickBy(rng, d, [12, 15, 20, 25, 30], [24, 36, 45, 48, 64], [52, 75, 96, 125, 144])
+    // Built backwards from divisor × quotient, so every division comes out whole. Easy divides by tens only.
+    const divisor = d === "easy" ? 10 * int(rng, 1, 9) : d === "medium" ? int(rng, 3, 12) : int(rng, 13, 25)
+    const quotient = d === "easy" ? int(rng, 2, 20) : d === "medium" ? int(rng, 11, 40) : int(rng, 12, 40)
     const dividend = divisor * quotient
     return {
       prompt: `${fmt(dividend)} ÷ ${fmt(divisor)}`,
@@ -140,8 +152,8 @@ const decimalProduct: Template = {
   category: "Arithmetic",
   subcategory: "Decimals",
   build(rng, d) {
-    const a = pickBy(rng, d, [0.5, 1.5, 2.5], [1.2, 2.4, 3.5, 4.5], [1.25, 2.75, 3.6, 7.5])
-    const n = pickBy(rng, d, [4, 6, 8, 10, 20], [12, 16, 24, 40, 50], [32, 48, 64, 80, 120])
+    const a = d === "easy" ? pick(rng, [0.5, 1.5, 2.5]) : d === "medium" ? int(rng, 0, 9) + 0.5 : int(rng, 1, 19) + 0.5
+    const n = d === "easy" ? 2 * int(rng, 1, 10) : d === "medium" ? int(rng, 3, 30) : int(rng, 11, 60)
     const answer = clean(a * n)
     return {
       prompt: `${fmt(a)} × ${fmt(n)}`,
@@ -154,19 +166,27 @@ const decimalProduct: Template = {
 
 // ---- Percentages and percentage changes ----
 
+/**
+ * A percentage for the difficulty. Easy: round percentages, multiples of 5 (10, 30, 45). Medium: any whole number.
+ * Hard: whole numbers or halves (17.5), never finer. Every question is meant to be done without a calculator.
+ */
+const percent = (rng: Rng, d: Difficulty) => (d === "easy" ? 5 * int(rng, 1, 19) : d === "medium" ? int(rng, 1, 99) : int(rng, 1, 199) / 2)
+
 const percentOf: Template = {
   id: "percent-of",
   category: "Percentages",
   subcategory: "Percent of a number",
   build(rng, d) {
-    const pct = pickBy(rng, d, [10, 20, 25, 50], [5, 15, 30, 40, 60, 75], [12.5, 35, 45, 62.5, 7.5])
-    const base = pickBy(rng, d, [40, 60, 80, 120, 200, 400], [160, 240, 360, 480, 520, 640], [320, 440, 880, 1200, 1600, 2400])
+    // Easy: a multiple of 5% of a multiple of 20. Medium: a whole percentage of a round hundred. Hard: a whole or
+    // half percentage of a multiple of 20. All whole answers or one decimal place.
+    const pct = percent(rng, d)
+    const base = d === "easy" ? 20 * int(rng, 1, 20) : d === "medium" ? 100 * int(rng, 1, 10) : 20 * int(rng, 2, 50)
     const answer = clean((pct / 100) * base)
     return {
       prompt: `What is ${fmt(pct)}% of ${fmt(base)}?`,
       answer,
       tolerance: 0,
-      explanation: `${fmt(pct)}% = ${fmt(pct / 100)}, and ${fmt(pct / 100)} × ${fmt(base)} = ${fmt(answer)}.`,
+      explanation: `${fmt(pct)}% = ${fmt(pct / 100)}, and ${fmt(pct / 100)} × ${fmt(base)} = ${fmt(answer)}. A quick route: 1% of ${fmt(base)} is ${fmt(base / 100)}, times ${fmt(pct)}.`,
     }
   },
 }
@@ -176,8 +196,8 @@ const percentChange: Template = {
   category: "Percentages",
   subcategory: "Percentage change",
   build(rng, d) {
-    const pct = pickBy(rng, d, [10, 20, 25, 50], [5, 15, 30, 40, -10, -20, -25], [12.5, 35, -15, -30, 45, -12.5])
-    const base = pickBy(rng, d, [40, 80, 100, 200], [120, 160, 240, 320], [160, 240, 360, 480, 800])
+    const pct = d === "easy" ? 5 * nonZero(rng, -6, 10) : d === "medium" ? nonZero(rng, -40, 60) : nonZero(rng, -80, 120) / 2
+    const base = d === "easy" ? 20 * int(rng, 2, 20) : d === "medium" ? 100 * int(rng, 1, 10) : 200 * int(rng, 1, 10)
     const next = clean(base * (1 + pct / 100))
     const verb = pct > 0 ? "grew" : "fell"
     return {
@@ -196,8 +216,8 @@ const reversePercent: Template = {
   category: "Percentages",
   subcategory: "Percentage change",
   build(rng, d) {
-    const pct = pickBy(rng, d, [10, 20, 25, 50], [20, 25, 40, 50, -20, -25], [12.5, 15, 30, -10, -40])
-    const original = pickBy(rng, d, [40, 50, 80, 100], [60, 120, 160, 200], [80, 160, 240, 400])
+    const pct = d === "easy" ? pick(rng, [10, 20, 25, 50, -10, -20, -25, -50]) : d === "medium" ? 5 * nonZero(rng, -8, 12) : pick(rng, [12.5, 37.5, 62.5, 87.5, -12.5, -37.5, 15, 35, 45, -15, -35])
+    const original = d === "easy" ? 20 * int(rng, 1, 20) : d === "medium" ? 100 * int(rng, 1, 10) : 80 * int(rng, 1, 15)
     const next = clean(original * (1 + pct / 100))
     const dir = pct > 0 ? "increase" : "decrease"
     const factor = clean(1 + pct / 100)
@@ -216,8 +236,8 @@ const margin: Template = {
   category: "Percentages",
   subcategory: "Margins",
   build(rng, d) {
-    const pct = pickBy(rng, d, [10, 20, 25, 40], [15, 30, 35, 45, 12.5], [18, 22.5, 27.5, 32.5, 37.5])
-    const revenue = pickBy(rng, d, [100, 200, 400], [80, 160, 240, 320], [120, 240, 360, 400, 800])
+    const pct = d === "easy" ? 5 * int(rng, 1, 12) : d === "medium" ? int(rng, 5, 60) : int(rng, 10, 120) / 2
+    const revenue = d === "easy" ? 20 * int(rng, 2, 20) : d === "medium" ? 100 * int(rng, 1, 10) : 200 * int(rng, 1, 10)
     const ebitda = clean((pct / 100) * revenue)
     return {
       prompt: `Revenue is ${money(revenue)} and EBITDA is ${money(ebitda)}. What is the EBITDA margin?`,
@@ -234,9 +254,9 @@ const compound: Template = {
   category: "Percentages",
   subcategory: "Compounding",
   build(rng, d) {
-    const rate = pickBy(rng, d, [10, 20], [10, 20, 50], [10, 20, 25])
+    const rate = d === "medium" ? 5 * int(rng, 1, 4) : pick(rng, [10, 20])
     const years = d === "hard" ? 3 : 2
-    const start = pickBy(rng, d, [100, 200], [100, 50, 400], [100, 40, 80, 1000])
+    const start = d === "hard" ? 100 * int(rng, 1, 10) : 100 * int(rng, 1, 5)
     const factor = clean(1 + rate / 100)
     const end = clean(start * Math.pow(factor, years))
     const steps: string[] = []
@@ -264,8 +284,8 @@ const basisPoints: Template = {
   category: "Percentages",
   subcategory: "Basis points",
   build(rng, d) {
-    const from = pickBy(rng, d, [10, 15, 20, 25], [12, 18, 22, 30], [14.5, 18.5, 21.5, 26.5])
-    const delta = pickBy(rng, d, [2, 3, 5], [1.5, 2.5, 4], [0.75, 1.25, 3.5])
+    const from = d === "hard" ? int(rng, 20, 70) / 2 : int(rng, 10, 30)
+    const delta = d === "easy" ? int(rng, 1, 5) : int(rng, 1, 10) / 2
     const to = clean(from + delta)
     return {
       prompt: `EBITDA margin rises from ${fmt(from)}% to ${fmt(to)}%. By how many basis points did it rise?`,
@@ -280,10 +300,17 @@ const basisPoints: Template = {
 
 // ---- Fractions and decimals ----
 
-const FRACTIONS: Record<Difficulty, [number, number][]> = {
-  easy: [[1, 2], [1, 4], [3, 4], [1, 5], [2, 5], [3, 10], [7, 10]],
-  medium: [[1, 8], [3, 8], [5, 8], [7, 8], [1, 20], [3, 20], [7, 25], [9, 20]],
-  hard: [[3, 16], [5, 16], [7, 16], [9, 32], [11, 40], [13, 50], [17, 40]],
+/** Denominators whose fractions end as short decimals, by difficulty. */
+const DENOMINATORS: Record<Difficulty, readonly number[]> = { easy: [2, 4, 5, 10], medium: [8, 20, 25], hard: [16, 40, 50] }
+const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b))
+
+/** A random proper fraction in lowest terms whose decimal terminates. */
+function fraction(rng: Rng, d: Difficulty): [number, number] {
+  const den = pick(rng, DENOMINATORS[d])
+  for (;;) {
+    const n = int(rng, 1, den - 1)
+    if (gcd(n, den) === 1) return [n, den]
+  }
 }
 
 const fractionToDecimal: Template = {
@@ -291,7 +318,7 @@ const fractionToDecimal: Template = {
   category: "Fractions and decimals",
   subcategory: "Fraction to decimal",
   build(rng, d) {
-    const [n, den] = pick(rng, FRACTIONS[d])
+    const [n, den] = fraction(rng, d)
     const answer = clean(n / den)
     return {
       prompt: `Write ${n}/${den} as a decimal.`,
@@ -308,7 +335,7 @@ const fractionToPercent: Template = {
   category: "Fractions and decimals",
   subcategory: "Fraction to percent",
   build(rng, d) {
-    const [n, den] = pick(rng, FRACTIONS[d])
+    const [n, den] = fraction(rng, d)
     const answer = clean((n / den) * 100)
     return {
       prompt: `What is ${n}/${den} as a percentage?`,
@@ -325,7 +352,7 @@ const percentToDecimal: Template = {
   category: "Fractions and decimals",
   subcategory: "Percent to decimal",
   build(rng, d) {
-    const pct = pickBy(rng, d, [5, 25, 40, 75], [12.5, 2.5, 35, 62.5], [0.5, 1.25, 7.5, 0.75])
+    const pct = percent(rng, d)
     const answer = clean(pct / 100)
     return {
       prompt: `Write ${fmt(pct)}% as a decimal.`,
@@ -342,8 +369,8 @@ const fractionOf: Template = {
   category: "Fractions and decimals",
   subcategory: "Fraction of a number",
   build(rng, d) {
-    const [n, den] = pick(rng, FRACTIONS[d])
-    const unit = pickBy(rng, d, [4, 8, 12], [6, 8, 10, 15], [4, 5, 7, 9])
+    const [n, den] = fraction(rng, d)
+    const unit = d === "easy" ? int(rng, 2, 25) : d === "medium" ? int(rng, 2, 20) : int(rng, 2, 12)
     const base = den * unit * (d === "hard" ? 2 : 1)
     const answer = clean((n * base) / den)
     return {
@@ -362,8 +389,8 @@ const evFromEbitda: Template = {
   category: "Multiples",
   subcategory: "EV/EBITDA",
   build(rng, d) {
-    const ebitda = pickBy(rng, d, [20, 40, 50, 100], [30, 45, 60, 75, 120], [35, 55, 85, 140, 165])
-    const m = pickBy(rng, d, [6, 8, 10, 12], [7, 9, 11, 13], [7.5, 8.5, 9.5, 10.5, 12.5])
+    const ebitda = spanBy(rng, d, [10, 100, 10], [20, 200, 10], [20, 300, 10])
+    const m = spanBy(rng, d, [4, 10, 1], [4, 15, 1], [4, 15, 0.5])
     const ev = clean(ebitda * m)
     return {
       prompt: `A company has EBITDA of ${money(ebitda)} and trades at ${mult(m)} EV/EBITDA. What is its enterprise value?`,
@@ -380,8 +407,8 @@ const impliedMultiple: Template = {
   category: "Multiples",
   subcategory: "EV/EBITDA",
   build(rng, d) {
-    const ebitda = pickBy(rng, d, [50, 80, 100], [40, 60, 75, 120], [48, 64, 70, 90, 160])
-    const m = pickBy(rng, d, [5, 8, 10], [6, 9, 12], [6.5, 7.5, 8.5, 11.5])
+    const ebitda = spanBy(rng, d, [10, 100, 10], [20, 200, 10], [20, 300, 10])
+    const m = spanBy(rng, d, [4, 10, 1], [4, 15, 1], [4, 15, 0.5])
     const ev = clean(ebitda * m)
     return {
       prompt: `An acquirer pays an enterprise value of ${money(ev)} for a business with EBITDA of ${money(ebitda)}. What EV/EBITDA multiple is that?`,
@@ -399,8 +426,8 @@ const ebitdaFromEv: Template = {
   category: "Multiples",
   subcategory: "EV/EBITDA",
   build(rng, d) {
-    const m = pickBy(rng, d, [5, 8, 10], [6, 9, 12], [7.5, 8.5, 12.5])
-    const ebitda = pickBy(rng, d, [20, 40, 50], [30, 45, 80], [32, 44, 72, 96])
+    const m = spanBy(rng, d, [4, 10, 1], [4, 12, 1], [4, 15, 0.5])
+    const ebitda = spanBy(rng, d, [10, 100, 10], [20, 200, 10], [20, 300, 10])
     const ev = clean(ebitda * m)
     return {
       prompt: `A business was valued at ${money(ev)} of enterprise value, which is ${mult(m)} EBITDA. What is its EBITDA?`,
@@ -417,8 +444,8 @@ const priceEarnings: Template = {
   category: "Multiples",
   subcategory: "P/E",
   build(rng, d) {
-    const eps = pickBy(rng, d, [2, 4, 5], [1.5, 2.5, 3, 4], [1.6, 2.4, 2.5, 3.2])
-    const pe = pickBy(rng, d, [10, 15, 20], [12, 16, 18, 25], [14, 17.5, 22.5, 24])
+    const eps = spanBy(rng, d, [1, 5, 1], [1, 10, 1], [0.5, 6, 0.5])
+    const pe = spanBy(rng, d, [5, 20, 5], [8, 25, 1], [6, 30, 1])
     const price = clean(eps * pe)
     return {
       prompt: `A share trades at $${fmt(price, 2)} and earns $${fmt(eps, 2)} per share. What is its P/E multiple?`,
@@ -436,8 +463,8 @@ const evRevenue: Template = {
   category: "Multiples",
   subcategory: "EV/Revenue",
   build(rng, d) {
-    const revenue = pickBy(rng, d, [100, 200, 500], [150, 250, 400, 600], [180, 320, 450, 750])
-    const m = pickBy(rng, d, [1, 2, 3], [1.5, 2.5, 3.5], [0.8, 1.2, 2.2, 4.5])
+    const revenue = spanBy(rng, d, [100, 1000, 100], [100, 1000, 100], [50, 1500, 50])
+    const m = spanBy(rng, d, [1, 5, 1], [0.5, 8, 0.5], [0.5, 10, 0.5])
     const ev = clean(revenue * m)
     return {
       prompt: `A company with revenue of ${money(revenue)} is valued at ${mult(m)} EV/Revenue. What is its enterprise value?`,
@@ -454,9 +481,9 @@ const exitValue: Template = {
   category: "Multiples",
   subcategory: "Exit value",
   build(rng, d) {
-    const ebitda = pickBy(rng, d, [50, 100], [80, 100, 120], [64, 80, 96, 120])
-    const g = pickBy(rng, d, [10, 20], [10, 25, 50], [12.5, 15, 25])
-    const m = pickBy(rng, d, [8, 10], [8, 9, 10, 12], [7.5, 8.5, 9.5, 11])
+    const ebitda = spanBy(rng, d, [100, 300, 100], [100, 400, 50], [100, 500, 100])
+    const g = spanBy(rng, d, [10, 50, 10], [10, 50, 10], [5, 50, 5])
+    const m = spanBy(rng, d, [5, 10, 1], [5, 12, 1], [5, 14, 1])
     const next = clean(ebitda * (1 + g / 100))
     const ev = clean(next * m)
     return {
@@ -477,9 +504,9 @@ const evFromEquity: Template = {
   category: "EV bridges",
   subcategory: "Equity to enterprise value",
   build(rng, d) {
-    const equity = pickBy(rng, d, [400, 500, 800], [450, 650, 900, 1200], [720, 980, 1350, 2100])
-    const debt = pickBy(rng, d, [100, 200], [150, 250, 300], [185, 240, 360])
-    const cash = pickBy(rng, d, [50, 100], [40, 80, 120], [45, 85, 130])
+    const equity = spanBy(rng, d, [200, 2000, 100], [250, 3000, 50], [300, 5000, 5])
+    const debt = spanBy(rng, d, [100, 800, 100], [50, 1000, 50], [35, 1500, 5])
+    const cash = spanBy(rng, d, [50, 300, 50], [20, 400, 10], [15, 600, 5])
     const ev = equity + debt - cash
     return {
       prompt: `A company has an equity value of ${money(equity)}, debt of ${money(debt)} and cash of ${money(cash)}. What is its enterprise value?`,
@@ -497,9 +524,9 @@ const equityFromEv: Template = {
   category: "EV bridges",
   subcategory: "Enterprise to equity value",
   build(rng, d) {
-    const ev = pickBy(rng, d, [800, 1000, 1500], [900, 1200, 1800, 2400], [1150, 1640, 2280, 3150])
-    const debt = pickBy(rng, d, [200, 300], [250, 350, 400], [335, 420, 575])
-    const cash = pickBy(rng, d, [50, 100], [60, 90, 150], [65, 115, 170])
+    const ev = spanBy(rng, d, [800, 3000, 100], [900, 4000, 50], [1000, 6000, 5])
+    const debt = spanBy(rng, d, [100, 700, 100], [100, 800, 50], [105, 900, 5])
+    const cash = spanBy(rng, d, [50, 300, 50], [20, 400, 10], [15, 600, 5])
     const equity = ev - debt + cash
     return {
       prompt: `A company has an enterprise value of ${money(ev)}, debt of ${money(debt)} and cash of ${money(cash)}. What is its equity value?`,
@@ -517,8 +544,8 @@ const netDebt: Template = {
   category: "EV bridges",
   subcategory: "Net debt",
   build(rng, d) {
-    const debt = pickBy(rng, d, [300, 400, 500], [350, 475, 620], [415, 685, 930])
-    const cash = pickBy(rng, d, [50, 100, 150], [85, 120, 160], [95, 140, 215])
+    const debt = spanBy(rng, d, [300, 1000, 100], [300, 1500, 25], [305, 2500, 5])
+    const cash = spanBy(rng, d, [50, 250, 50], [25, 275, 5], [15, 295, 1])
     const answer = debt - cash
     return {
       prompt: `A company has debt of ${money(debt)} and cash of ${money(cash)}. What is its net debt?`,
@@ -535,11 +562,11 @@ const fullBridge: Template = {
   category: "EV bridges",
   subcategory: "Full bridge",
   build(rng, d) {
-    const equity = pickBy(rng, d, [600, 800], [700, 950, 1100], [840, 1260, 1540])
-    const debt = pickBy(rng, d, [200, 300], [250, 320, 400], [275, 365, 410])
-    const preferred = pickBy(rng, d, [50, 100], [40, 60, 75], [35, 55, 85])
-    const nci = pickBy(rng, d, [20, 40], [25, 35, 60], [18, 32, 47])
-    const cash = pickBy(rng, d, [60, 100], [80, 120, 150], [70, 95, 135])
+    const equity = spanBy(rng, d, [500, 2000, 100], [500, 3000, 100], [500, 5000, 50])
+    const debt = spanBy(rng, d, [100, 600, 100], [100, 800, 50], [100, 1200, 10])
+    const preferred = spanBy(rng, d, [50, 200, 50], [20, 200, 10], [15, 250, 5])
+    const nci = spanBy(rng, d, [20, 100, 10], [10, 120, 10], [10, 150, 5])
+    const cash = spanBy(rng, d, [50, 300, 50], [50, 400, 50], [20, 450, 10])
     const ev = equity + debt + preferred + nci - cash
     return {
       prompt: `Equity value is ${money(equity)}. The company has debt of ${money(debt)}, preferred stock of ${money(preferred)}, non-controlling interest of ${money(nci)} and cash of ${money(cash)}. What is its enterprise value?`,
@@ -556,8 +583,8 @@ const pricePerShare: Template = {
   category: "EV bridges",
   subcategory: "Equity value per share",
   build(rng, d) {
-    const shares = pickBy(rng, d, [10, 20, 50], [25, 40, 80], [32, 48, 64, 125])
-    const price = pickBy(rng, d, [10, 20, 25], [12, 15, 18, 30], [12.5, 17.5, 22.5, 36])
+    const shares = d === "easy" ? 10 * int(rng, 1, 10) : d === "medium" ? 10 * int(rng, 1, 10) : pick(rng, [8, 12, 15, 16, 20, 24, 25, 40, 50, 75, 80, 125, 200])
+    const price = spanBy(rng, d, [5, 50, 5], [5, 50, 1], [5, 60, 1])
     const equity = clean(shares * price)
     return {
       prompt: `A company has an equity value of ${money(equity)} and ${fmt(shares)}m diluted shares outstanding. What is the value per share?`,

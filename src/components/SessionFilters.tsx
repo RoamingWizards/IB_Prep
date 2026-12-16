@@ -14,24 +14,26 @@ import {
 } from "@/lib/selection"
 
 const selectClass =
-  "h-10 w-full rounded-xl border border-white/12 bg-black/20 px-3 text-sm outline-none transition-colors hover:border-white/25 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
+  "h-10 w-full rounded-sm border border-[var(--hairline)] bg-[var(--inset)] px-3 text-sm outline-none transition-colors hover:border-[rgb(var(--text-rgb)/0.25)] focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
 
 interface Props {
   exercises: Exercise[]
   states: Map<string, CardState>
+  /** Cards the learner has flagged, for the "Flagged by you" filter. */
+  flagged: ReadonlySet<string>
   selection: Selection
   onApply: (selection: Selection) => void
   onClose: () => void
 }
 
 /** Topic, mastery and session-size choices for the current deck. Options come from the content. */
-export function SessionFilters({ exercises, states, selection, onApply, onClose }: Props) {
+export function SessionFilters({ exercises, states, flagged, selection, onApply, onClose }: Props) {
   const [draft, setDraft] = useState(selection)
   const id = useId()
   const tree = useMemo(() => topicTree(exercises), [exercises])
   const category = tree.find((n) => n.name === draft.category)
-  const counts = masteryCounts(exercises, draft, states)
-  const matching = buildSelectionQueue(exercises, draft, states).length
+  const counts = masteryCounts(exercises, draft, states, flagged)
+  const matching = buildSelectionQueue(exercises, draft, states, flagged).length
 
   return (
     <>
@@ -84,7 +86,7 @@ export function SessionFilters({ exercises, states, selection, onApply, onClose 
 
         <div>
           <label htmlFor={`${id}-mastery`} className="mb-1.5 block text-sm text-muted-foreground">
-            Mastery
+            Review status
           </label>
           <select
             id={`${id}-mastery`}
@@ -118,7 +120,7 @@ export function SessionFilters({ exercises, states, selection, onApply, onClose 
           </select>
         </div>
 
-        <div className="flex items-center justify-between gap-3 border-t border-white/[0.07] pt-4">
+        <div className="flex items-center justify-between gap-3 border-t border-[var(--hairline)] pt-4">
           <p className="text-sm text-muted-foreground tabular-nums" data-testid="filters-match">
             {matching} {matching === 1 ? "card" : "cards"} in this session
           </p>

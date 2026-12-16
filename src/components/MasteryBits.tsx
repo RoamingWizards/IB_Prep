@@ -8,7 +8,7 @@ import { LEVEL_CLASS, pct } from "./masteryFormat"
 
 export function LevelBadge({ level }: { level: MasteryLevel }) {
   return (
-    <Badge variant="outline" className={cn("shrink-0", LEVEL_CLASS[level])} data-testid="level-badge" data-level={level}>
+    <Badge variant="outline" className={cn("shrink-0 border-current/45", LEVEL_CLASS[level])} data-testid="level-badge" data-level={level}>
       {LEVEL_LABEL[level]}
     </Badge>
   )
@@ -51,13 +51,13 @@ export function PracticeLinks({
       {targets.slice(0, limit).map((t) => (
         <GlowButton
           key={`${t.mode}-${t.id ?? t.category}-${t.subcategory ?? ""}`}
-          className={stack ? "h-auto min-h-8 w-full flex-col items-start! justify-center gap-0 px-3 py-2 text-left! text-sm" : "h-8 px-3 text-sm"}
+          className={cn("h-auto! min-h-8 py-1.5 text-left! text-sm font-medium! tracking-normal! whitespace-normal! normal-case!", stack ? "w-full flex-col items-start! justify-center gap-0.5 px-3 py-2" : "max-w-full px-3")}
           onClick={() => onOpen(t)}
           data-testid="practice-link"
           data-mode={t.mode}
         >
           <span>{t.label}</span>
-          {stack ? <span className="text-xs text-muted-foreground">{t.detail}</span> : <span className="text-muted-foreground"> · {t.detail}</span>}
+          {stack ? <span className="font-mono text-[0.6875rem] font-normal text-muted-foreground">{t.detail}</span> : <span className="text-muted-foreground"> · {t.detail}</span>}
         </GlowButton>
       ))}
     </div>

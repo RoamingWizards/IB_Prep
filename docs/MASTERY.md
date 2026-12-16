@@ -45,7 +45,7 @@ The score for each kind alone (shown beside the counts) is the plain recency-wei
 
 Self-ratings alone therefore never make a concept Strong, and a very recent single correct answer cannot either.
 
-## Recommended next practice
+## Recommended practice
 
 `recommendPractice` ranks concepts by **need**, highest first, ties broken by concept ID:
 
@@ -69,7 +69,21 @@ const mastery = computeMastery(evidence, conceptIds, Date.now()) // ConceptMaste
 
 ## The skill tree
 
-`SkillTreeView` colours each concept by the level this calculation gives it (Not studied, Weak, Developing, Strong) and shows the score, the graded and self-rated counts and links to practice, all from `computeMastery` through `useMastery`. Prerequisites come only from authored `prerequisiteIds` (see `docs/CONTENT_SCHEMA.md`); mastery never unlocks or locks a concept. Practice links preselect a topic for that visit only and never write to the saved filters.
+`SkillTreeView` colours each concept by the level this calculation gives it (Not studied, Weak, Developing, Strong) and shows the score, the graded and self-rated counts and links to practice, all from `computeMastery` through `useMastery`. Prerequisites come only from authored `prerequisiteIds` (see `docs/CONTENT_SCHEMA.md`). Practice links preselect a topic for that visit only and never write to the saved filters.
+
+The tree is progressive (`src/lib/unlocks.ts`). A concept with no prerequisites is open from the start; any other concept opens once every one of its prerequisites is open **and complete**. Locked concepts are drawn only with **Show the whole tree**; selecting one lists what it still needs. A concept is complete when it has:
+
+| Criterion | Rule (`COMPLETION`) |
+|-----------|--------------------|
+| Results | at least 3 evidence items of any kind |
+| Score | combined score of 0.65 or more |
+| Graded | at least 1 objective item, **only if** the concept has a graded exercise (Deal Walks, Quick Maths, Three Statements, Valuation Builder); flashcard-only concepts skip this |
+
+The ring around each icon shows the share of criteria met.
+
+**Layout** (`src/lib/skillFan.ts`, drawn by `src/components/skilltree/SkillFan.tsx`; no React Flow, no panning, zooming, dragging or scrolling). Each concept without prerequisites starts its own tree, chosen from tabs above it; a concept reachable from several starts appears in each of those trees. A concept's generation is the longest prerequisite path back to the tree's start, counted inside that tree. The tree hangs downwards: each concept sits under one primary parent and the rows are bowed so branches fan out. To use the space, a concept's children may zigzag over staggered rows, or a branch may drop a row or more into empty room beside earlier branches; `bestFanLayout` tries these arrangements (with names, then icons only) and keeps whichever shows the tree largest in the space below the header, up to 1.6× normal size, rejecting any drawing where a line crosses another or passes over an icon. Lines join neighbouring generations only. Each concept draws its primary line, plus up to two more from other parents one generation up when the extra line sets off downwards and crosses no line or icon. Prerequisites that are not drawn still count; the details panel lists them all. Only children sway to alternate sides, so a chain reads as a branch. By default only open concepts are drawn; **Show the whole tree** adds the locked ones greyed out (no ring, dashed lines in), and switching to another tree turns it off again. Picking a concept shows only its branch (its lineage and everything drawn below it) and opens the details panel, which floats on the right while the tree moves left to keep clear of it; picking it again or **Back to the tree** returns. Each concept's icon is chosen from words in its name (`src/components/skilltree/conceptIcon.ts`), so imported concepts get one too.
+
+ This decides only what the Skill Tree draws: every concept stays practisable from the study modes, the dashboard and recommendations are unchanged, and nothing is written to progress. Which unlocks and completions have already been animated is display state kept in localStorage (`src/lib/skillTreeSeen.ts`, not in backups); losing it only replays the animations once.
 
 ## Limits
 

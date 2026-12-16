@@ -1,4 +1,3 @@
-import { Panel } from "@/components/kit"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import type { QuickMathResult } from "@/lib/db"
 import { categoryStats, formatDuration } from "@/lib/quickMath"
@@ -7,8 +6,8 @@ import { categoryStats, formatDuration } from "@/lib/quickMath"
 export function QuickMathStats({ results, heading = "Results by category" }: { results: QuickMathResult[]; heading?: string }) {
   const stats = categoryStats(results)
   return (
-    <Panel className="p-5" data-testid="qm-stats">
-      <h2 className="mb-3 text-sm font-medium">{heading}</h2>
+    <section data-testid="qm-stats">
+      <h2 className="mb-4 border-b border-[var(--hairline)] pb-3 font-display text-2xl font-bold">{heading}</h2>
       {stats.length === 0 ? (
         <p className="text-sm text-muted-foreground" data-testid="qm-stats-empty">
           No answers yet. Finish a question and your accuracy and speed appear here.
@@ -40,6 +39,6 @@ export function QuickMathStats({ results, heading = "Results by category" }: { r
           </TableBody>
         </Table>
       )}
-    </Panel>
+    </section>
   )
 }

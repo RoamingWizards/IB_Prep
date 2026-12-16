@@ -7,18 +7,18 @@ The web app is unchanged and `npm run dev` / `npm run build` still work in the b
 | Command | Result |
 | --- | --- |
 | `npm run electron:dev` | builds, then runs the app in Electron without packaging (no dev server needed) |
-| `npm run electron:pack` | unpacked app only: `release/mac-arm64/IB Prep.app` |
-| `npm run electron:dist` | app and DMG: `release/mac-arm64/IB Prep.app` and `release/IB Prep-<version>-arm64.dmg` |
+| `npm run electron:pack` | unpacked app only: `release/mac-arm64/Superday.app` |
+| `npm run electron:dist` | app and DMG: `release/mac-arm64/Superday.app` and `release/Superday-<version>-arm64.dmg` |
 
 `release/` is git-ignored. Config lives in `package.json` (`build`), the Electron entry in `electron/main.mjs`, the icon in `build/` (`icon.svg` is the source, `icon.icns` is generated from it with `sips` and `iconutil`).
 
 ## Installing
 
-Open the DMG and drag IB Prep onto the Applications shortcut. The build is **unsigned** (ad-hoc), so macOS Gatekeeper may block the first launch: right-click the app, choose Open, then Open again (or allow it in System Settings → Privacy & Security). This is expected for a local build.
+Open the DMG and drag Superday onto the Applications shortcut. The build is **unsigned** (ad-hoc), so macOS Gatekeeper may block the first launch: right-click the app, choose Open, then Open again (or allow it in System Settings → Privacy & Security). This is expected for a local build.
 
 ## How it behaves
 
-- App ID `com.ibprep.app`, name "IB Prep". Data is stored by Chromium under `~/Library/Application Support/IB Prep` (IndexedDB, localStorage) plus `window-state.json` for the window position and size. Replacing the app does not touch that folder, so updating keeps study data. Deleting the app does not remove it either.
+- App ID `com.ibprep.app`, name "Superday" (IB Prep until 0.2.0). Data is stored by Chromium under `~/Library/Application Support/IB Prep`, a folder set explicitly in `electron/main.mjs` so that it keeps the old name and upgrades keep their data (IndexedDB, localStorage) plus `window-state.json` for the window position and size. Replacing the app does not touch that folder, so updating keeps study data. Deleting the app does not remove it either.
 - The page is served from the bundled files through a private `app://ibprep/` origin. That origin is fixed, so storage stays attached to it between versions.
 - Renderer: `contextIsolation` on, `sandbox` on, `nodeIntegration` off, no preload, no webviews, all permission requests refused.
 - Network: every request other than `app://`, `data:` and `blob:` is cancelled in the main process, and a Content-Security-Policy restricts the page to its own origin. The only link that may open outside the app is the React Flow attribution (`https://reactflow.dev`), which goes to the system browser; any other navigation or new window is denied.

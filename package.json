@@ -1,7 +1,7 @@
 {
-  "name": "ib-prep",
+  "name": "superday",
   "private": true,
-  "version": "0.1.1",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -12,12 +12,15 @@
     "check-examples": "node scripts/check-examples.mjs",
     "electron:dev": "npm run build && electron .",
     "electron:pack": "npm run build && electron-builder --mac dir --arm64",
-    "electron:dist": "npm run build && electron-builder --mac --arm64"
+    "electron:dist": "npm run build && electron-builder --mac --arm64",
+    "test": "playwright test"
   },
   "devDependencies": {
     "@base-ui/react": "^1.8.0",
-    "@fontsource-variable/source-serif-4": "^5.3.0",
-    "@fontsource/ibm-plex-sans": "^5.3.0",
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/space-grotesk": "^5.3.1",
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/vite": "^4.3.3",
     "@types/node": "^24.13.3",
     "@types/react": "^19.2.18",
@@ -42,11 +45,11 @@
   },
   "main": "electron/main.mjs",
   "description": "Offline investment-banking study app",
-  "author": "IB Prep",
+  "author": "Superday",
   "build": {
     "appId": "com.ibprep.app",
-    "productName": "IB Prep",
-    "executableName": "IB Prep",
+    "productName": "Superday",
+    "executableName": "Superday",
     "directories": {
       "output": "release"
     },
@@ -75,10 +78,10 @@
       "identity": null,
       "hardenedRuntime": false,
       "icon": "build/icon.icns",
-      "artifactName": "IB-Prep-${version}-${arch}.${ext}"
+      "artifactName": "Superday-${version}-${arch}.${ext}"
     },
     "dmg": {
-      "title": "IB Prep",
+      "title": "Superday",
       "contents": [
         {
           "x": 140,
@@ -94,5 +97,7 @@
     },
     "publish": null
   },
-  "dependencies": {}
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.21.0"
+  }
 }

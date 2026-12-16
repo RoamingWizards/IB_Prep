@@ -315,7 +315,7 @@
           "value": "None"
         }
       ],
-      "rounding": "Round to the nearest whole percent.",
+      "rounding": "Round to the nearest whole per cent.",
       "answer": 26,
       "units": "%",
       "tolerance": 0.5,

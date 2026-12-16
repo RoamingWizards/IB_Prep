@@ -1,9 +1,12 @@
-// Electron shell for IB Prep. It only loads the bundled production files (dist/) through a private app:// scheme,
-// refuses every other network request, and adds no features: all study logic stays in the web app.
-import { app, BrowserWindow, Menu, protocol, session, shell, screen } from "electron"
+// Electron shell for Superday. It only loads the bundled production files (dist/) through a private app:// scheme and
+// refuses every other network request from the page. All study logic stays in the web app. The one exception to
+// "offline" is the optional AI feature (ai.mjs): when the learner sets up their own provider, the main process (not
+// the page) talks to that provider only.
+import { app, BrowserWindow, ipcMain, Menu, protocol, session, shell, screen } from "electron"
 import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
+import { registerAi } from "./ai.mjs"
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const DIST = path.join(here, "..", "dist")
@@ -13,9 +16,10 @@ const ORIGIN = `${SCHEME}://${HOST}`
 /** Links the app may open in the system browser: only the React Flow attribution link. Nothing else leaves the app. */
 const EXTERNAL_ALLOWED = new Set(["https://reactflow.dev"])
 
-// A stable name fixes the storage location (~/Library/Application Support/IB Prep), so replacing the app keeps data.
-app.setName("IB Prep")
-if (process.env.IB_PREP_USER_DATA) app.setPath("userData", process.env.IB_PREP_USER_DATA) // for tests with disposable data only
+// The app was called IB Prep until 0.2.0. Its storage folder keeps that name (~/Library/Application Support/IB Prep)
+// so that installing Superday over it keeps every user's data; never change this path.
+app.setName("Superday")
+app.setPath("userData", process.env.IB_PREP_USER_DATA || path.join(app.getPath("appData"), "IB Prep")) // the variable is for tests with disposable data only
 
 protocol.registerSchemesAsPrivileged([{ scheme: SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true } }])
 
@@ -72,9 +76,9 @@ function createWindow() {
     minWidth: 900,
     minHeight: 600,
     backgroundColor: "#07100d",
-    title: "IB Prep",
+    title: "Superday",
     show: false,
-    webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true, spellcheck: false },
+    webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true, spellcheck: false, preload: path.join(here, "preload.cjs") },
   })
   if (saved.maximized) win.maximize()
   win.once("ready-to-show", () => win.show())
@@ -85,9 +89,30 @@ function createWindow() {
   }
   win.on("resize", later)
   win.on("move", later)
-  win.on("close", () => saveBounds(win))
-
   const wc = win.webContents
+  // Closing (or quitting with Cmd-Q) first asks the page to write any draft still waiting for its autosave
+  // (src/lib/flush.ts), then closes for real. A page that does not answer within 2 seconds is closed anyway.
+  let flushed = false
+  win.on("close", (e) => {
+    saveBounds(win)
+    if (flushed || wc.isCrashed()) return
+    e.preventDefault()
+    let done = false
+    const finish = () => {
+      if (done) return
+      done = true
+      flushed = true
+      clearTimeout(limit)
+      ipcMain.removeListener("app:flushed", onFlushed)
+      if (!win.isDestroyed()) win.close()
+    }
+    const onFlushed = (event) => {
+      if (event.sender === wc) finish()
+    }
+    const limit = setTimeout(finish, 2000)
+    ipcMain.on("app:flushed", onFlushed)
+    wc.send("app:flush")
+  })
   wc.setWindowOpenHandler(({ url }) => {
     if (EXTERNAL_ALLOWED.has(url.replace(/\/$/, ""))) void shell.openExternal(url)
     return { action: "deny" }
@@ -138,6 +163,7 @@ if (!app.requestSingleInstanceLock()) {
       cb({ cancel: !(u.startsWith(ORIGIN + "/") || u.startsWith("data:") || u.startsWith("blob:") || u.startsWith("devtools:") || u.startsWith("chrome-extension:")) })
     })
     session.defaultSession.setPermissionRequestHandler((_wc, _perm, cb) => cb(false))
+    registerAi({ origin: ORIGIN })
     buildMenu()
     createWindow()
     app.on("activate", () => {

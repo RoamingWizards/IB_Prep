@@ -50,7 +50,8 @@ interface Saved {
   tab: "write" | "practise"
 }
 
-export function BehaviouralView() {
+/** `focusId` opens one question (from the Library) for this visit, without changing the saved selection. */
+export function BehaviouralView({ focusId }: { focusId?: string | null } = {}) {
   const { bank } = useContent()
   const [own, setOwn] = useState<BehaviouralUserQuestion[]>([])
   const [notes, setNotes] = useState<Map<string, BehaviouralNote>>(new Map())
@@ -64,6 +65,7 @@ export function BehaviouralView() {
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [note, setNote] = useState<string | null>(null)
   const flushRef = useRef<(() => Promise<void>) | null>(null)
+  const focusRef = useRef(focusId)
 
   useEffect(() => {
     let cancelled = false
@@ -78,6 +80,11 @@ export function BehaviouralView() {
         setSource(saved.source ?? "all")
         setSelectedId(saved.questionId ?? null)
         setTab(saved.tab === "practise" ? "practise" : "write")
+      }
+      if (focusRef.current) {
+        setCategory(null)
+        setSource("all")
+        setSelectedId(focusRef.current)
       }
       setLoaded(true)
     })()
@@ -141,7 +148,7 @@ export function BehaviouralView() {
     const url = URL.createObjectURL(blob)
     const link = document.createElement("a")
     link.href = url
-    link.download = `ib-prep-behavioural-answers-${new Date().toISOString().slice(0, 10)}.json`
+    link.download = `superday-behavioural-answers-${new Date().toISOString().slice(0, 10)}.json`
     document.body.append(link)
     link.click()
     link.remove()
@@ -153,11 +160,11 @@ export function BehaviouralView() {
   const status = selected ? readinessOf(selected.id, latest) : "not-practised"
 
   return (
-    <div className="mx-auto w-full max-w-[84rem] space-y-5" data-testid="behavioural">
+    <div className="flex min-h-0 w-full flex-1 flex-col gap-5" data-testid="behavioural">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-serif text-2xl font-semibold">Behavioural</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Draft your own answers, then practise them out loud. Your writing is kept apart from the questions.</p>
+          <h1 className="page-title">Behavioural</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Draft your answers, then practise saying them out loud. What you write is saved separately, so content updates never change it.</p>
         </div>
         <div className="flex flex-wrap gap-3">
           <GlowButton className="h-10 gap-2 px-4 text-sm" onClick={() => void exportAnswers()} data-testid="export-answers">
@@ -179,7 +186,7 @@ export function BehaviouralView() {
       <Panel className="p-5" data-testid="readiness">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
           <div>
-            <h2 className="text-[0.7rem] font-medium tracking-wider text-muted-foreground uppercase">Behavioural readiness</h2>
+            <h2 className="text-sm font-medium text-foreground/85">Behavioural readiness</h2>
             <p className="mt-1 text-2xl font-semibold tabular-nums" data-testid="readiness-headline">
               {summary.ready} of {summary.total} <span className="text-base font-normal text-muted-foreground">ready</span>
             </p>
@@ -191,11 +198,13 @@ export function BehaviouralView() {
         <div className="mt-3">
           <ProgressBar value={summary.ready} max={Math.max(1, summary.total)} label="Behavioural questions marked ready" />
         </div>
-        <p className="mt-2 text-xs text-muted-foreground">From your own practice ratings only. It is separate from technical concept mastery.</p>
+        <p className="mt-2 text-xs text-muted-foreground">Based on your own practice ratings, and separate from technical concept mastery.</p>
       </Panel>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[21rem_minmax(0,1fr)]">
-        <Panel className="min-w-0 space-y-4 p-4" data-testid="question-picker">
+      {/* The page never scrolls. Side by side, the question list and the workspace each scroll in their own column (the list
+          is positioned, so its length never sets the height); stacked on narrower windows, this area scrolls as one. */}
+      <div className="thin-scroll grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] content-start gap-5 overflow-y-auto xl:grid-cols-[21rem_minmax(0,1fr)] xl:grid-rows-[minmax(0,1fr)] xl:content-stretch xl:overflow-visible">
+        <Panel className="flex min-w-0 flex-col gap-4 p-4" data-testid="question-picker">
           <div>
             <label htmlFor="bq-category" className="mb-1.5 block text-sm text-muted-foreground">
               Category
@@ -229,8 +238,8 @@ export function BehaviouralView() {
                 onClick={() => (setSource(s.id), remember({ source: s.id }))}
                 onMouseUp={(e) => e.currentTarget.blur()}
                 className={cn(
-                  "flex-1 rounded-lg px-2.5 py-1.5 text-xs text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
-                  source === s.id && "bg-primary/15 font-medium text-primary shadow-[inset_0_0_0_1px_rgb(var(--accent-rgb)/0.3)]",
+                  "flex-1 rounded-sm px-2.5 py-1.5 text-xs text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
+                  source === s.id && "bg-[var(--inset)] font-medium text-foreground shadow-[inset_0_-2px_0_var(--primary)]",
                 )}
               >
                 {s.label}
@@ -242,7 +251,8 @@ export function BehaviouralView() {
               No questions here. {source === "yours" ? "Use New question to write your own." : "Change the category or source."}
             </p>
           ) : (
-            <ul className="thin-scroll max-h-[34rem] space-y-1.5 overflow-y-auto pr-1" data-testid="question-list">
+            <div className="relative xl:min-h-[12rem] xl:flex-1">
+            <ul className="thin-scroll max-h-[34rem] space-y-1.5 overflow-y-auto pr-1 xl:absolute xl:inset-0 xl:max-h-none" data-testid="question-list">
               {visible.map((q) => {
                 const r = readinessOf(q.id, latest)
                 const hasNotes = !!notes.get(q.id) && (notes.get(q.id)!.answer.trim() !== "" || notes.get(q.id)!.bullets.trim() !== "")
@@ -257,17 +267,15 @@ export function BehaviouralView() {
                       data-testid="question-item"
                       data-question-id={q.id}
                       className={cn(
-                        "w-full rounded-xl border border-white/[0.07] bg-white/[0.02] px-3 py-2.5 text-left transition-colors outline-none hover:border-white/20 focus-visible:ring-2 focus-visible:ring-ring",
-                        active && "border-primary/40 bg-primary/10 shadow-[inset_0_0_0_1px_rgb(var(--accent-rgb)/0.2)]",
+                        "w-full rounded-sm border border-[var(--hairline)] bg-transparent px-3 py-2.5 text-left transition-colors outline-none hover:border-[rgb(var(--text-rgb)/0.25)] focus-visible:ring-2 focus-visible:ring-ring",
+                        active && "border-primary bg-[var(--inset)]",
                       )}
                     >
                       <span className="block text-sm font-medium">{q.title}</span>
                       <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
-                        <span>{q.category}</span>
-                        {q.firm && <span>· {q.firm}</span>}
+                        <span>{[q.category, q.firm, hasNotes ? "Notes written" : null].filter(Boolean).join(" · ")}</span>
                         {q.source === "yours" && <Badge variant="outline">Yours</Badge>}
-                        {hasNotes && <span title="You have written notes for this question">· notes</span>}
-                        <span className={cn("ml-auto font-medium", READINESS_CLASS[r])} data-testid="item-readiness">
+                        <span className={cn("ml-auto inline-flex h-5 items-center rounded-sm border border-current/45 px-1.5 font-mono text-[0.5625rem] tracking-[0.12em] uppercase", READINESS_CLASS[r])} data-testid="item-readiness">
                           {READINESS_LABEL[r]}
                         </span>
                       </span>
@@ -276,10 +284,11 @@ export function BehaviouralView() {
                 )
               })}
             </ul>
+            </div>
           )}
         </Panel>
 
-        <div className="min-w-0 space-y-4" data-testid="workspace">
+        <div className="thin-scroll flex min-w-0 flex-col gap-4 xl:-mr-3 xl:min-h-0 xl:overflow-y-auto xl:pr-3" data-testid="workspace">
           {form ? (
             <QuestionForm
               key={form.kind + (selected?.id ?? "")}
@@ -292,7 +301,7 @@ export function BehaviouralView() {
           ) : selected ? (
             <>
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div role="tablist" aria-label="Mode" className="flex gap-1 rounded-xl border border-white/10 bg-black/20 p-1" data-testid="mode-tabs">
+                <div role="tablist" aria-label="Mode" className="flex gap-1 rounded-sm border border-[var(--hairline)] bg-[var(--inset)] p-1" data-testid="mode-tabs">
                   {(["write", "practise"] as const).map((t) => (
                     <button
                       key={t}
@@ -303,16 +312,16 @@ export function BehaviouralView() {
                       onClick={() => (setTab(t), remember({ tab: t }))}
                       onMouseUp={(e) => e.currentTarget.blur()}
                       className={cn(
-                        "rounded-lg px-4 py-1.5 text-sm text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
-                        tab === t && "bg-primary/15 font-medium text-primary shadow-[inset_0_0_0_1px_rgb(var(--accent-rgb)/0.3)]",
+                        "rounded-sm px-4 py-1.5 text-sm text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
+                        tab === t && "bg-[var(--inset)] font-medium text-foreground shadow-[inset_0_-2px_0_var(--primary)]",
                       )}
                     >
-                      {t === "write" ? "Write" : "Practise"}
+                      {t === "write" ? "Write" : "Practice"}
                     </button>
                   ))}
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
-                  <span className={cn("text-sm font-medium", READINESS_CLASS[status])} data-testid="selected-readiness">
+                  <span className={cn("inline-flex h-[1.375rem] items-center rounded-sm border border-current/45 px-1.5 font-mono text-[0.625rem] tracking-[0.14em] uppercase", READINESS_CLASS[status])} data-testid="selected-readiness">
                     {READINESS_LABEL[status]}
                   </span>
                   {selected.source === "yours" ? (
@@ -334,7 +343,7 @@ export function BehaviouralView() {
                 </div>
               </div>
               {confirmDelete && selected.source === "yours" && (
-                <div role="alertdialog" aria-label="Confirm delete" className="flex flex-wrap items-center gap-3 rounded-xl border border-destructive/40 bg-destructive/10 p-3" data-testid="delete-confirm">
+                <div role="alertdialog" aria-label="Confirm delete" className="flex flex-wrap items-center gap-3 rounded-sm border border-destructive/40 bg-destructive/10 p-3" data-testid="delete-confirm">
                   <p className="text-sm">Delete this question and the answer and bullets you wrote for it? Practice sessions stay in History.</p>
                   <GlowButton tone="again" className="h-9 px-3 text-sm" onClick={() => void removeQuestion(selected.id)} data-testid="delete-confirm-yes">
                     Delete question
@@ -346,7 +355,7 @@ export function BehaviouralView() {
               )}
 
               {tab === "write" ? (
-                <Panel className="grid gap-6 p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]" data-testid="write-tab">
+                <Panel className="grid flex-1 gap-6 p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]" data-testid="write-tab">
                   <QuestionContext question={selected} />
                   <AnswerEditor key={selected.id} question={selected} initial={notes.get(selected.id)} onSaved={onSaved} flushRef={flushRef} />
                 </Panel>

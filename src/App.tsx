@@ -1,15 +1,16 @@
-import { useEffect, useState } from "react"
-import { BookOpen, Calculator, FileSpreadsheet, LayoutDashboard, MessageSquareText, Network, History, ListChecks, Menu, Route, Settings, Workflow } from "lucide-react"
+import { useEffect, useRef, useState } from "react"
+import { BookOpen, BriefcaseBusiness, Calculator, ChartNoAxesCombined, FileSpreadsheet, LayoutDashboard, Library, MessageSquareText, Network, History, ListChecks, Menu, Route, Settings, Workflow } from "lucide-react"
 import { HelpButton, ImportHelpPanel } from "@/components/ImportHelp"
 import { Logo } from "@/components/Logo"
-import { Panel } from "@/components/kit"
-import { SidebarFocus } from "@/components/SidebarFocus"
 import { DealWalksView } from "@/views/DealWalksView"
 import { StudyView } from "@/views/StudyView"
 import { ThreeStatementsView } from "@/views/ThreeStatementsView"
 import { ValuationView } from "@/views/ValuationView"
 import { QuickMathView } from "@/views/QuickMathView"
 import { BehaviouralView } from "@/views/BehaviouralView"
+import { LibraryView } from "@/views/LibraryView"
+import { MockInterviewView } from "@/views/MockInterviewView"
+import { PaperLboView } from "@/views/PaperLboView"
 import { DashboardView } from "@/views/DashboardView"
 import type { PracticeTarget } from "@/lib/conceptTargets"
 import { presetFor, type Preset } from "@/lib/navigation"
@@ -20,7 +21,10 @@ import { useShortcutHandlers } from "@/lib/keybindsContext"
 import { getMeta, setMeta } from "@/lib/db"
 import { cn } from "@/lib/utils"
 
-type Tab = "questions" | "scenarios" | "deals" | "statements" | "valuation" | "quickMath" | "behavioural" | "dashboard" | "skillTree" | "history" | "settings"
+/** The only pages that may scroll as a whole. Every other page fits the window and scrolls inside its own panels. */
+const SCROLLING_PAGES: ReadonlySet<string> = new Set(["dashboard", "library", "history", "settings"])
+
+type Tab = "questions" | "scenarios" | "deals" | "statements" | "valuation" | "quickMath" | "lbo" | "behavioural" | "mock" | "dashboard" | "skillTree" | "library" | "history" | "settings"
 
 const NAV: { id: Tab; label: string; icon: typeof BookOpen }[] = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -30,10 +34,18 @@ const NAV: { id: Tab; label: string; icon: typeof BookOpen }[] = [
   { id: "statements", label: "Three Statements", icon: FileSpreadsheet },
   { id: "valuation", label: "Valuation Builder", icon: Workflow },
   { id: "quickMath", label: "Quick Maths", icon: Calculator },
+  { id: "lbo", label: "Paper LBO", icon: ChartNoAxesCombined },
   { id: "behavioural", label: "Behavioural", icon: MessageSquareText },
+  { id: "mock", label: "Mock Interview", icon: BriefcaseBusiness },
   { id: "skillTree", label: "Skill Tree", icon: Network },
+  { id: "library", label: "Library", icon: Library },
   { id: "history", label: "History", icon: History },
 ]
+const SETTINGS: (typeof NAV)[number] = { id: "settings", label: "Settings", icon: Settings }
+/** Where each page sits in the menu, top to bottom: a page change slides in the direction of travel. */
+const ORDER: Tab[] = [...NAV.map((n) => n.id), "settings"]
+
+const LEAVE_MS = 150
 
 export default function App() {
   // The app always opens on the dashboard.
@@ -50,18 +62,36 @@ export default function App() {
       .finally(() => setReady(true))
   }, [])
 
+  // Changing page: the old page slides away and the new one slides in from where it sits in the menu, so going down
+  // the menu (Dashboard to Valuation Builder) moves down through the pages. Reduced motion gets a short fade.
+  const [motion, setMotion] = useState<{ phase: "leave" | "enter"; dir: "down" | "up"; to: Tab } | null>(null)
+  const mainRef = useRef<HTMLElement>(null)
+  const leaveTimer = useRef(0)
   function select(t: Tab) {
-    setTab(t)
+    const from = motion?.phase === "leave" ? motion.to : tab
+    if (t === from) return
+    const dir = ORDER.indexOf(t) > ORDER.indexOf(from) ? "down" : "up"
+    window.clearTimeout(leaveTimer.current)
+    setMotion({ phase: "leave", dir, to: t })
+    leaveTimer.current = window.setTimeout(() => {
+      setTab(t)
+      mainRef.current?.scrollTo({ top: 0 })
+      setMotion({ phase: "enter", dir, to: t })
+    }, LEAVE_MS)
   }
+  useEffect(() => () => window.clearTimeout(leaveTimer.current), [])
 
   // Open a practice target from the dashboard: preselect its topic, switch mode, then highlight the exercise.
   const [focusId, setFocusId] = useState<string | null>(null)
   // The preselected topic is passed to the screen for this visit only and never saved.
   const [preset, setPreset] = useState<Preset | null>(null)
+  const [behaviouralFocus, setBehaviouralFocus] = useState<string | null>(null)
   function openTarget(target: PracticeTarget) {
     setPreset(presetFor(target))
     select(target.mode)
-    setFocusId(target.id ?? null)
+    // Behavioural opens the question itself; the other modes highlight it in their list.
+    setFocusId(target.mode === "behavioural" ? null : (target.id ?? null))
+    setBehaviouralFocus(target.mode === "behavioural" ? (target.id ?? null) : null)
     // The screen takes the preset on its first render; drop it soon after so a later visit starts from saved choices.
     window.setTimeout(() => setPreset(null), 500)
   }
@@ -97,109 +127,94 @@ export default function App() {
 
   return (
     <div className="h-screen overflow-hidden">
-      {/* Floating menu: one small square when collapsed, the options listed when open. */}
-      <Panel
+      {/* The menu: a full-height table of buttons, one row per page, rows sharing the window's height and divided by
+          hairlines. Settings is the last row. Collapsed, the same rows show only their icons. */}
+      <aside
         id="mode-menu"
         className={cn(
-          "fixed top-4 bottom-auto left-4 z-30 flex max-h-[calc(100vh-6.5rem)] flex-col gap-1 p-1.5 transition-[width] duration-200 motion-reduce:transition-none",
-          menuOpen ? "w-52" : "w-[3.25rem]",
+          "fixed inset-y-0 left-0 z-30 flex flex-col border-r border-[var(--hairline)] bg-[var(--sidebar)] transition-[width] duration-200 motion-reduce:transition-none",
+          menuOpen ? "w-56" : "w-14",
         )}
       >
-        <div className={cn("flex items-center", menuOpen ? "justify-between" : "justify-center")}>
-        {menuOpen && <Logo className="ml-1.5 size-8 shrink-0" />}
-        <button
-          type="button"
-          onClick={() => toggleMenu(!menuOpen)}
-          onMouseUp={(e) => e.currentTarget.blur()}
-          aria-label={menuOpen ? "Collapse menu" : "Expand menu"}
-          aria-expanded={menuOpen}
-          aria-controls="mode-options"
-          className="flex size-10 shrink-0 items-center justify-center rounded-xl text-muted-foreground transition-colors outline-none hover:bg-white/5 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <Menu className="size-5" aria-hidden />
-        </button>
-        </div>
-        {menuOpen && (
-          <nav id="mode-options" aria-label="Modes" className="thin-scroll flex min-h-0 flex-col gap-1 overflow-y-auto">
-            {NAV.map(({ id, label, icon: Icon }) => {
-              const active = tab === id
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => {
-                    setPreset(null) // choosing a mode from the menu always uses the saved choices
-                    select(id)
-                  }}
-                  // After a mouse click, hand the keyboard back to the shortcuts (Space flips the card).
-                  onMouseUp={(e) => e.currentTarget.blur()}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "relative flex h-10 shrink-0 items-center gap-3 rounded-xl px-3 text-sm whitespace-nowrap text-muted-foreground transition-colors outline-none hover:bg-white/5 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
-                    active &&
-                      "bg-primary/14 font-medium text-[var(--accent-text)] shadow-[inset_0_0_0_1px_rgb(var(--accent-rgb)/0.3),0_0_26px_-8px_rgb(var(--accent-rgb)/0.7)] before:absolute before:top-2 before:bottom-2 before:left-0 before:w-[3px] before:rounded-full before:bg-primary hover:bg-primary/14 hover:text-[var(--accent-text)]",
-                  )}
-                >
-                  <Icon className="size-[18px] shrink-0" aria-hidden />
-                  {label}
-                </button>
-              )
-            })}
-          </nav>
-        )}
-        {menuOpen && <SidebarFocus key={tab} onOpen={openTarget} />}
-      </Panel>
-
-      {/* Settings sits at the bottom left, in the same gutter as the menu, and stays reachable when the menu is collapsed. */}
-      <Panel
-        id="settings-corner"
-        className={cn(
-          "fixed bottom-4 left-4 z-30 p-1.5 transition-[width] duration-200 motion-reduce:transition-none",
-          menuOpen ? "w-52" : "w-[3.25rem]",
-        )}
-      >
-        <button
-          type="button"
-          onClick={() => {
-            setPreset(null)
-            select("settings")
-          }}
-          onMouseUp={(e) => e.currentTarget.blur()}
-          aria-label="Settings"
-          aria-current={tab === "settings" ? "page" : undefined}
-          title="Settings"
-          data-testid="settings-button"
-          className={cn(
-            "relative flex h-10 w-full items-center rounded-xl text-sm text-muted-foreground transition-colors outline-none hover:bg-white/5 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
-            menuOpen ? "gap-3 px-3" : "justify-center",
-            tab === "settings" &&
-              "bg-primary/14 font-medium text-[var(--accent-text)] shadow-[inset_0_0_0_1px_rgb(var(--accent-rgb)/0.3),0_0_26px_-8px_rgb(var(--accent-rgb)/0.7)] hover:bg-primary/14 hover:text-[var(--accent-text)]",
+        <div className={cn("flex h-14 shrink-0 items-center border-b border-[var(--hairline)]", menuOpen ? "justify-between pr-2 pl-4" : "justify-center")}>
+          {menuOpen && (
+            <span className="flex items-center gap-2.5">
+              <Logo className="size-7 shrink-0" />
+              <span className="font-display text-[0.9375rem] font-bold tracking-tight">Superday</span>
+            </span>
           )}
-        >
-          <Settings className="size-[18px] shrink-0" aria-hidden />
-          {menuOpen && "Settings"}
-        </button>
-      </Panel>
+          <button
+            type="button"
+            onClick={() => toggleMenu(!menuOpen)}
+            onMouseUp={(e) => e.currentTarget.blur()}
+            aria-label={menuOpen ? "Collapse menu" : "Expand menu"}
+            aria-expanded={menuOpen}
+            aria-controls="mode-options"
+            className="flex size-10 shrink-0 items-center justify-center rounded-sm text-muted-foreground transition-colors outline-none hover:bg-[var(--inset)] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Menu className="size-5" aria-hidden />
+          </button>
+        </div>
+        <nav id="mode-options" aria-label="Modes" className="flex min-h-0 flex-1 flex-col">
+          {[...NAV, SETTINGS].map(({ id, label, icon: Icon }) => {
+            const active = tab === id
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => {
+                  setPreset(null) // choosing a page from the menu always uses the saved choices
+                  setBehaviouralFocus(null)
+                  select(id)
+                }}
+                // After a mouse click, hand the keyboard back to the shortcuts (Space flips the card).
+                onMouseUp={(e) => e.currentTarget.blur()}
+                aria-current={active ? "page" : undefined}
+                aria-label={menuOpen ? undefined : label}
+                title={menuOpen ? undefined : label}
+                data-testid={id === "settings" ? "settings-button" : undefined}
+                className={cn(
+                  "relative flex min-h-9 flex-1 items-center gap-3 border-b border-[var(--hairline)] text-sm whitespace-nowrap text-muted-foreground transition-colors outline-none last:border-b-0 hover:bg-[var(--inset)] hover:text-foreground focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                  menuOpen ? "px-4" : "justify-center",
+                  active && "bg-[var(--inset)] font-medium text-foreground before:absolute before:inset-y-0 before:left-0 before:w-[2px] before:bg-primary",
+                )}
+              >
+                <Icon className="size-[18px] shrink-0" aria-hidden />
+                {menuOpen && label}
+              </button>
+            )
+          })}
+        </nav>
+      </aside>
 
       <HelpButton open={helpOpen} onToggle={() => setHelpOpen((v) => !v)} />
       {helpOpen && <ImportHelpPanel onClose={() => setHelpOpen(false)} />}
 
       <main
+        ref={mainRef}
         className={cn(
           "h-full overflow-x-hidden overflow-y-auto pt-6 pr-[4.25rem] pb-6 transition-[padding] duration-200 motion-reduce:transition-none",
-          menuOpen ? "pl-[15rem]" : "pl-[4.75rem]",
+          menuOpen ? "pl-[16rem]" : "pl-[5.5rem]",
         )}
       >
-        {/* Study fills the window exactly (the card scrolls long answers itself); other pages scroll. */}
-        <div className={cn("flex flex-col", tab === "questions" || tab === "scenarios" || tab === "deals" || tab === "valuation" || tab === "quickMath" || tab === "skillTree" ? "h-full" : "min-h-full")}>
-          {ready && tab === "questions" && <StudyView key="question" kind="question" preset={preset?.mode === "questions" ? preset.flashcards : undefined} />}
-          {ready && tab === "scenarios" && <StudyView key="scenario" kind="scenario" preset={preset?.mode === "scenarios" ? preset.flashcards : undefined} />}
-          {ready && tab === "deals" && <DealWalksView />}
-          {ready && tab === "statements" && <ThreeStatementsView />}
-          {ready && tab === "valuation" && <ValuationView />}
+        {/* Study pages fill the window exactly and scroll only inside their own panels; only the reading pages scroll. */}
+        <div
+          key={tab}
+          onAnimationEnd={(e) => {
+            if (e.target === e.currentTarget && motion?.phase === "enter") setMotion(null)
+          }}
+          className={cn("flex flex-col", motion && `page-${motion.phase}-${motion.dir}`, SCROLLING_PAGES.has(tab) ? "min-h-full" : "h-full")}>
+          {ready && tab === "questions" && <StudyView key="question" kind="question" preset={preset?.mode === "questions" ? preset.flashcards : undefined} cardIds={preset?.mode === "questions" ? preset.cardIds : undefined} />}
+          {ready && tab === "scenarios" && <StudyView key="scenario" kind="scenario" preset={preset?.mode === "scenarios" ? preset.flashcards : undefined} cardIds={preset?.mode === "scenarios" ? preset.cardIds : undefined} />}
+          {ready && tab === "deals" && <DealWalksView focusId={focusId} />}
+          {ready && tab === "statements" && <ThreeStatementsView focusId={focusId} />}
+          {ready && tab === "valuation" && <ValuationView focusId={focusId} />}
           {ready && tab === "quickMath" && <QuickMathView presetCategory={preset?.mode === "quickMath" ? preset.quickMathCategory : undefined} />}
           {ready && tab === "dashboard" && <DashboardView onOpen={openTarget} />}
-          {ready && tab === "behavioural" && <BehaviouralView />}
+          {ready && tab === "behavioural" && <BehaviouralView focusId={behaviouralFocus} />}
+          {ready && tab === "lbo" && <PaperLboView />}
+          {ready && tab === "mock" && <MockInterviewView />}
+          {ready && tab === "library" && <LibraryView onOpen={openTarget} />}
           {ready && tab === "skillTree" && <SkillTreeView onOpen={openTarget} />}
           {ready && tab === "history" && <HistoryView />}
           {ready && tab === "settings" && <SettingsView />}

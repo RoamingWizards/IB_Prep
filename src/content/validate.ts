@@ -127,7 +127,7 @@ function validateConcept(raw: unknown, index: number, r: Report): Concept | null
   const before = r.errors.length
   const id = checkId(raw.id, ID_PREFIX.concept, at, r)
   const label = id ? `${at} (${id})` : at
-  if (!isText(raw.name, 200)) r.error(`${label}.name: required text.`)
+  if (!isText(raw.name, 200)) r.error(`${label}.name: required text (up to 200 characters).`)
   if (!isText(raw.summary)) r.error(`${label}.summary: required text.`)
   let prerequisiteIds: string[] | undefined
   if (raw.prerequisiteIds !== undefined) {
@@ -153,7 +153,7 @@ function validateTable(raw: unknown, at: string, r: Report): StatementTable | nu
     return null
   }
   const before = r.errors.length
-  if (!isText(raw.title, 200)) r.error(`${at}.title: required text.`)
+  if (!isText(raw.title, 200)) r.error(`${at}.title: required text (up to 200 characters).`)
   if (raw.unit !== undefined && !isText(raw.unit, 100)) r.error(`${at}.unit: must be text when present.`)
   const columns = raw.columns
   const columnsOk = Array.isArray(columns) && columns.length > 0 && columns.every((c) => isText(c, 100))
@@ -216,7 +216,7 @@ function validateExercise(raw: unknown, kind: ExerciseKind, index: number, r: Re
   if (raw.kind !== kind) r.error(`${label}.kind: must be "${kind}" in the ${key} list.`)
   if (!isText(raw.category, 80)) r.error(`${label}.category: required text (up to 80 characters).`)
   if (!isText(raw.subcategory, 80)) r.error(`${label}.subcategory: required text (up to 80 characters).`)
-  if (!isText(raw.title, 200)) r.error(`${label}.title: required text.`)
+  if (!isText(raw.title, 200)) r.error(`${label}.title: required text (up to 200 characters).`)
   if (!isText(raw.prompt)) r.error(`${label}.prompt: required text.`)
 
   if (!Array.isArray(raw.answer) || raw.answer.length === 0 || !raw.answer.every((p) => isText(p))) {
@@ -285,7 +285,7 @@ function validateStatementExercise(raw: unknown, index: number, r: Report): Thre
   const label = id ? `${at} (${id})` : at
   if (!isText(raw.category, 80)) r.error(`${label}.category: required text (up to 80 characters).`)
   if (!isText(raw.subcategory, 80)) r.error(`${label}.subcategory: required text (up to 80 characters).`)
-  if (!isText(raw.title, 200)) r.error(`${label}.title: required text.`)
+  if (!isText(raw.title, 200)) r.error(`${label}.title: required text (up to 200 characters).`)
   if (!isText(raw.units, 40)) r.error(`${label}.units: required text such as "$m" (up to 40 characters).`)
   if (!Array.isArray(raw.instructions) || raw.instructions.length === 0 || !raw.instructions.every((p) => isText(p))) {
     r.error(`${label}.instructions: must be a non-empty list of text paragraphs.`)
@@ -321,7 +321,7 @@ function validateStatementExercise(raw: unknown, index: number, r: Report): Thre
         if (statementIds.has(sid)) r.error(`${sat}.id: duplicate statement id "${sid}" (also statements[${statementIds.get(sid)}]).`)
         else statementIds.set(sid, si)
       }
-      if (!isText(st.title, 200)) r.error(`${sat}.title: required text.`)
+      if (!isText(st.title, 200)) r.error(`${sat}.title: required text (up to 200 characters).`)
       const rows: FinancialRow[] = []
       if (!Array.isArray(st.rows) || st.rows.length === 0 || st.rows.length > MAX_STATEMENT_ROWS) {
         r.error(`${sat}.rows: must be an ordered list of 1 to ${MAX_STATEMENT_ROWS} rows.`)
@@ -335,7 +335,7 @@ function validateStatementExercise(raw: unknown, index: number, r: Report): Thre
             if (rowIds.has(rid)) r.error(`${rat}.id: duplicate row id "${rid}" (also ${rowIds.get(rid)}). Row ids must be unique within the exercise.`)
             else rowIds.set(rid, `statements[${si}].rows[${ri}]`)
           }
-          if (!isText(row.label, 200)) r.error(`${rat}.label: required text.`)
+          if (!isText(row.label, 200)) r.error(`${rat}.label: required text (up to 200 characters).`)
           if (row.style !== undefined && !["header", "subtotal", "total"].includes(row.style as string)) {
             r.error(`${rat}.style: must be one of header, subtotal, total.`)
           }
@@ -392,7 +392,7 @@ function validateStatementExercise(raw: unknown, index: number, r: Report): Thre
         if (stepIds.has(tid)) r.error(`${tat}.id: duplicate step id "${tid}" (also steps[${stepIds.get(tid)}]).`)
         else stepIds.set(tid, ti)
       }
-      if (!isText(step.title, 200)) r.error(`${tat}.title: required text.`)
+      if (!isText(step.title, 200)) r.error(`${tat}.title: required text (up to 200 characters).`)
       if (!isText(step.text, 2000)) r.error(`${tat}.text: required text (up to 2000 characters).`)
       const stepRows: string[] = []
       if (step.rows !== undefined) {
@@ -529,7 +529,7 @@ function validateValuationExercise(raw: unknown, index: number, r: Report): Valu
   const label = id ? `${at} (${id})` : at
   if (!isText(raw.category, 80)) r.error(`${label}.category: required text (up to 80 characters).`)
   if (!isText(raw.subcategory, 80)) r.error(`${label}.subcategory: required text (up to 80 characters).`)
-  if (!isText(raw.title, 200)) r.error(`${label}.title: required text.`)
+  if (!isText(raw.title, 200)) r.error(`${label}.title: required text (up to 200 characters).`)
   if (!isText(raw.task, 600)) r.error(`${label}.task: required text stating clearly what the learner must build (up to 600 characters).`)
   if (!Array.isArray(raw.instructions) || raw.instructions.length === 0 || !raw.instructions.every((p) => isText(p))) {
     r.error(`${label}.instructions: must be a non-empty list of text paragraphs.`)
@@ -610,7 +610,7 @@ function validateValuationExercise(raw: unknown, index: number, r: Report): Valu
         if (graphIds.has(gid)) r.error(`${gat}.id: duplicate solution id "${gid}" (also solutions[${graphIds.get(gid)}]).`)
         else graphIds.set(gid, gi)
       }
-      if (!isText(g.title, 200)) r.error(`${gat}.title: required text.`)
+      if (!isText(g.title, 200)) r.error(`${gat}.title: required text (up to 200 characters).`)
       const gSteps: string[] = []
       if (!Array.isArray(g.steps) || g.steps.length < 2 || !g.steps.every((x) => typeof x === "string" && x)) {
         r.error(`${gat}.steps: must be a list of at least 2 step IDs.`)
@@ -850,7 +850,7 @@ function validateChoice(raw: unknown, index: number, r: Report): MultipleChoice 
   const label = id ? `${at} (${id})` : at
   if (!isText(raw.category, 80)) r.error(`${label}.category: required text (up to 80 characters).`)
   if (!isText(raw.subcategory, 80)) r.error(`${label}.subcategory: required text (up to 80 characters).`)
-  if (!isText(raw.title, 200)) r.error(`${label}.title: required text.`)
+  if (!isText(raw.title, 200)) r.error(`${label}.title: required text (up to 200 characters).`)
   if (!isText(raw.prompt)) r.error(`${label}.prompt: required text.`)
 
   const options: ChoiceOption[] = []
@@ -925,7 +925,7 @@ function validateProcess(raw: unknown, index: number, r: Report): Process | null
   const before = r.errors.length
   const id = checkId(raw.id, ID_PREFIX.process, at, r)
   const label = id ? `${at} (${id})` : at
-  if (!isText(raw.title, 200)) r.error(`${label}.title: required text.`)
+  if (!isText(raw.title, 200)) r.error(`${label}.title: required text (up to 200 characters).`)
   if (raw.description !== undefined && !isText(raw.description, 2000)) r.error(`${label}.description: must be text when present.`)
 
   const stages: ProcessStage[] = []
@@ -941,7 +941,7 @@ function validateProcess(raw: unknown, index: number, r: Report): Process | null
         if (seen.has(sid)) r.error(`${sat}.id: duplicate stage id "${sid}" (also stages[${seen.get(sid)}]).`)
         else seen.set(sid, i)
       }
-      if (!isText(st.title, 200)) r.error(`${sat}.title: required text.`)
+      if (!isText(st.title, 200)) r.error(`${sat}.title: required text (up to 200 characters).`)
       if (typeof st.choiceId !== "string" || st.choiceId === "") r.error(`${sat}.choiceId: required (the id of a multiple-choice question).`)
       warnUnknown(st, ["id", "title", "choiceId"], sat, r)
       if (sid && isText(st.title, 200) && typeof st.choiceId === "string" && st.choiceId) {
@@ -1122,7 +1122,15 @@ export function parsePack(text: string, known: KnownIds): ValidationResult {
   try {
     raw = JSON.parse(text)
   } catch (err) {
-    return { ok: false, errors: [`The file is not valid JSON: ${err instanceof Error ? err.message : String(err)}`] }
+    return { ok: false, errors: [jsonProblem(err, "This file is not a content pack: it is not readable JSON text. Check that you chose the right file, a .json pack exported or generated for this app.")] }
   }
   return validatePack(raw, known)
+}
+
+/** A plain explanation for a file that is not JSON. The parser's own message is kept only when it is short readable
+ *  text, because for a binary or corrupted file it quotes unreadable bytes from inside the file. */
+export function jsonProblem(err: unknown, plain: string): string {
+  const raw = err instanceof Error ? err.message : String(err)
+  const readable = raw.length <= 120 && /^[\x20-\x7e]*$/.test(raw) && !/"[^"]*"\.\.\./.test(raw)
+  return readable && raw ? `${plain} (Detail: ${raw}.)` : plain
 }

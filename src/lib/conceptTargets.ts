@@ -1,7 +1,7 @@
 // Which exercises practise which concept, so the dashboard can link to them. Pure: derived from the content bank.
 import type { Bank } from "../content/types.ts"
 
-export type TargetMode = "questions" | "scenarios" | "deals" | "statements" | "valuation" | "quickMath"
+export type TargetMode = "questions" | "scenarios" | "deals" | "statements" | "valuation" | "quickMath" | "behavioural"
 
 export interface PracticeTarget {
   mode: TargetMode
@@ -14,6 +14,10 @@ export interface PracticeTarget {
   /** The topic to preselect (flashcard decks and Quick Maths). */
   category?: string
   subcategory?: string
+  /** Particular flashcards to practise (from the Library). */
+  cardIds?: string[]
+  /** Practise every flagged card of the deck. */
+  flagged?: boolean
 }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`

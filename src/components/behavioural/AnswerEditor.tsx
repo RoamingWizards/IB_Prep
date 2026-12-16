@@ -1,12 +1,17 @@
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from "react"
+import { registerFlush } from "@/lib/flush"
+import { AskPanel } from "@/components/ai/AskPanel"
+import { describeExercise } from "@/lib/aiPrompts"
 import { Panel } from "@/components/kit"
 import { fieldClass } from "@/components/behavioural/fields"
 import { saveBehaviouralNote, type BehaviouralNote } from "@/lib/db"
 import { bulletLines, wordCount, type Question } from "@/lib/behavioural"
+import { gbDate } from "@/lib/dates"
+import { useTeachMe } from "@/lib/teachMe"
 
 const SAVE_DELAY_MS = 600
 type Status = "idle" | "unsaved" | "saving" | "saved" | "error"
-const clock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" })
+const clock = gbDate({ hour: "2-digit", minute: "2-digit", second: "2-digit" })
 
 export function QuestionContext({ question }: { question: Question }) {
   return (
@@ -16,7 +21,7 @@ export function QuestionContext({ question }: { question: Question }) {
           {question.category}
           {question.firm ? ` · ${question.firm}` : ""}
         </p>
-        <h2 className="mt-1 font-serif text-2xl leading-snug font-semibold" data-testid="question-prompt">
+        <h2 className="mt-1 font-display text-2xl leading-snug font-semibold" data-testid="question-prompt">
           {question.prompt}
         </h2>
       </div>
@@ -33,7 +38,7 @@ export function QuestionContext({ question }: { question: Question }) {
           <ol className="mt-2 space-y-2 text-sm">
             {question.framework.steps.map((s, i) => (
               <li key={s.label} className="flex gap-3">
-                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/15 text-xs font-medium text-primary">{i + 1}</span>
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-sm border border-[var(--hairline)] font-mono text-xs font-medium text-primary">{i + 1}</span>
                 <span>
                   <span className="font-medium">{s.label}.</span> <span className="text-muted-foreground">{s.hint}</span>
                 </span>
@@ -62,6 +67,15 @@ interface Props {
 export function AnswerEditor({ question, initial, onSaved, flushRef }: Props) {
   const [answer, setAnswer] = useState(initial?.answer ?? "")
   const [bullets, setBullets] = useState(initial?.bullets ?? "")
+  useTeachMe({
+    title: question.title,
+    parts: [
+      ["Behavioural interview question", question.prompt],
+      ["Category", question.category],
+      ["The app's guidance", question.guidance?.join("\n\n")],
+      ["Suggested structure", question.framework ? `${question.framework.name}` : undefined],
+    ],
+  })
   const [status, setStatus] = useState<Status>(initial ? "saved" : "idle")
   const [savedAt, setSavedAt] = useState<number | null>(initial?.updatedAt ?? null)
   const latest = useRef({ answer, bullets })
@@ -126,10 +140,13 @@ export function AnswerEditor({ question, initial, onSaved, flushRef }: Props) {
   }
 
   useEffect(() => {
-    const onHide = () => void flush()
-    window.addEventListener("pagehide", onHide)
+    // Closing the app waits for this: write now, then wait for any save already in progress.
+    const off = registerFlush(async () => {
+      await flush()
+      while (saving.current) await new Promise((r) => window.setTimeout(r, 20))
+    })
     return () => {
-      window.removeEventListener("pagehide", onHide)
+      off()
       void flush() // leaving the question or the screen keeps the text
     }
   }, [flush])
@@ -166,7 +183,7 @@ export function AnswerEditor({ question, initial, onSaved, flushRef }: Props) {
       </div>
       <div>
         <label htmlFor="bq-bullets" className="mb-1.5 block text-sm text-muted-foreground">
-          Practice bullet points <span className="text-xs">(one per line; what you will say, in short)</span>
+          Bullet points <span className="text-xs">(one per line: the key points you will make)</span>
         </label>
         <textarea
           id="bq-bullets"
@@ -195,7 +212,7 @@ export function AnswerEditor({ question, initial, onSaved, flushRef }: Props) {
           data-testid="answer-input"
         />
         <p className="mt-1 text-xs text-muted-foreground tabular-nums" data-testid="word-count">
-          {wordCount(answer)} words · about {Math.max(0, Math.round(wordCount(answer) / 2.5))} seconds spoken
+          {wordCount(answer)} words · about {spokenTime(wordCount(answer))} spoken
         </p>
       </div>
       {question.checklist.length > 0 && (
@@ -208,6 +225,28 @@ export function AnswerEditor({ question, initial, onSaved, flushRef }: Props) {
           </ul>
         </details>
       )}
+      <AskPanel
+        key={question.id}
+        context={describeExercise([
+          ["Behavioural interview question", question.prompt],
+          ["The app's guidance", question.guidance?.join("\n\n")],
+          ["Self-review checklist", question.checklist.map((c) => `- ${c}`).join("\n")],
+          ["Learner's practice bullet points", bullets],
+          ["Learner's written answer", answer || "(not written yet)"],
+        ])}
+        suggestions={answer.trim() ? ["Give me feedback on my answer", "How could I make it more concise?", "What follow-up questions might I get?"] : ["How should I structure my answer?", "What makes a strong answer to this?"]}
+      />
     </div>
   )
+}
+
+/** Speaking time at about 150 words a minute, in seconds under a minute and in minutes (and hours) above. */
+function spokenTime(words: number): string {
+  const seconds = Math.round(words / 2.5)
+  if (seconds < 60) return `${seconds} second${seconds === 1 ? "" : "s"}`
+  const minutes = Math.round(seconds / 60)
+  if (minutes < 60) return `${minutes} minute${minutes === 1 ? "" : "s"}`
+  const hours = Math.floor(minutes / 60)
+  const rest = minutes % 60
+  return `${hours} hour${hours === 1 ? "" : "s"}${rest ? ` ${rest} minute${rest === 1 ? "" : "s"}` : ""}`
 }

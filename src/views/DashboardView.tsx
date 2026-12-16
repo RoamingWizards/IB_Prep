@@ -1,13 +1,15 @@
 import { useMemo, useState } from "react"
-import { Activity, BookOpen, Brain, Calculator, CalendarCheck, FileSpreadsheet, Flame, Route, Target, Trophy, Workflow, type LucideIcon } from "lucide-react"
-import { AreaChart, type AreaPoint } from "@/components/charts/AreaChart"
+import { Activity, Brain, CalendarCheck, Flame, Target, Trophy } from "lucide-react"
+import { BarTrend, type TrendPoint } from "@/components/charts/BarTrend"
 import { Doughnut } from "@/components/charts/Doughnut"
 import { Gauge } from "@/components/charts/Gauge"
 import { GroupedBars } from "@/components/charts/GroupedBars"
 import { Sparkline } from "@/components/charts/Sparkline"
 import { ConceptDetails } from "@/components/dashboard/ConceptDetails"
 import { KpiCard } from "@/components/dashboard/KpiCard"
-import { Panel } from "@/components/kit"
+import { Panel, Segmented } from "@/components/kit"
+import { ActivityLog, ActivityRow } from "@/components/dashboard/ActivityLog"
+import { SOURCE_ICON, timeAgo } from "@/components/dashboard/activityFormat"
 import { LevelBadge, PracticeLinks } from "@/components/MasteryBits"
 import { useContent } from "@/content/contentContext"
 import {
@@ -24,26 +26,18 @@ import {
   weeklyMeans,
 } from "@/lib/analytics"
 import type { PracticeTarget } from "@/lib/conceptTargets"
-import { LEVEL_LABEL, recommendPractice, SOURCE_LABEL, type EvidenceSource, type MasteryLevel, type Recommendation } from "@/lib/mastery"
+import { LEVEL_LABEL, recommendPractice, SOURCE_LABEL, type MasteryLevel, type Recommendation } from "@/lib/mastery"
 import { useMastery } from "@/lib/useMastery"
-import { cn } from "@/lib/utils"
+import { gbDate } from "@/lib/dates"
 
 const GREEN = "var(--primary)"
-const VIOLET = "#8b7cf6"
-const BLUE = "var(--grade-good)"
-const AMBER = "var(--grade-hard)"
+/** Secondary data series: ash, so the accent stays the one colour that points at something. */
+const VIOLET = "var(--muted-foreground)"
 const LEVEL_COLOR: Record<MasteryLevel, string> = { strong: "var(--grade-easy)", developing: "var(--grade-good)", weak: "var(--grade-again)", "not-studied": "color-mix(in srgb, var(--foreground) 22%, var(--background))" }
-const SOURCE_ICON: Record<EvidenceSource, LucideIcon> = {
-  flashcard: BookOpen,
-  "deal-walk": Route,
-  "three-statements": FileSpreadsheet,
-  valuation: Workflow,
-  "quick-maths": Calculator,
-}
 const REASON_TEXT: Record<Recommendation["reason"], string> = {
   weak: "Your results here are weak.",
   stale: "Not practised for a while.",
-  developing: "Still developing: graded practice would settle it.",
+  developing: "Still developing. A few graded questions will show where you stand.",
   "self-rated-only": "Only self-rated so far.",
   "not-studied": "No results yet.",
 }
@@ -54,7 +48,7 @@ const RANGES = [
   { id: "26", label: "26W", weeks: 26 },
 ] as const
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-const shortDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" })
+const shortDate = gbDate({ day: "numeric", month: "short" })
 
 const pct = (v: number | null) => (v === null ? "–" : `${Math.round(v * 100)}%`)
 function pointsDelta(points: number | null) {
@@ -65,45 +59,12 @@ function pointsDelta(points: number | null) {
 function countDelta(diff: number) {
   return { text: `${diff > 0 ? "+" : ""}${diff}`, direction: diff > 0 ? ("up" as const) : diff < 0 ? ("down" as const) : ("flat" as const) }
 }
-function timeAgo(at: number, now: number) {
-  const mins = Math.max(0, Math.round((now - at) / 60000))
-  if (mins < 1) return "just now"
-  if (mins < 60) return `${mins} min ago`
-  const hours = Math.round(mins / 60)
-  if (hours < 24) return `${hours} h ago`
-  const days = Math.round(hours / 24)
-  return days === 1 ? "yesterday" : `${days} days ago`
-}
 
 function PanelTitle({ children, right }: { children: React.ReactNode; right?: React.ReactNode }) {
   return (
-    <div className="mb-3 flex items-center justify-between gap-3">
-      <h2 className="text-[0.7rem] font-medium tracking-wider text-muted-foreground uppercase">{children}</h2>
+    <div className="-mx-5 -mt-5 mb-5 flex min-h-[3.5rem] flex-wrap items-center justify-between gap-3 border-b border-[var(--hairline)] px-5 py-3">
+      <h2 className="panel-title">{children}</h2>
       {right}
-    </div>
-  )
-}
-
-function Pills<T extends string>({ value, options, onChange, label, testId }: { value: T; options: readonly { id: T; label: string }[]; onChange: (v: T) => void; label: string; testId: string }) {
-  return (
-    <div role="radiogroup" aria-label={label} className="flex gap-1" data-testid={testId}>
-      {options.map((o) => (
-        <button
-          key={o.id}
-          type="button"
-          role="radio"
-          aria-checked={value === o.id}
-          data-value={o.id}
-          onClick={() => onChange(o.id)}
-          onMouseUp={(e) => e.currentTarget.blur()}
-          className={cn(
-            "rounded-lg px-2.5 py-1 text-xs text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
-            value === o.id && "bg-primary/15 font-medium text-primary shadow-[inset_0_0_0_1px_rgb(var(--accent-rgb)/0.3)]",
-          )}
-        >
-          {o.label}
-        </button>
-      ))}
     </div>
   )
 }
@@ -114,6 +75,7 @@ export function DashboardView({ onOpen }: { onOpen: (target: PracticeTarget) => 
   const { state, targets } = useMastery()
   const [range, setRange] = useState<(typeof RANGES)[number]["id"]>("12")
   const [metric, setMetric] = useState<"mastery" | "accuracy">("mastery")
+  const [logOpen, setLogOpen] = useState(false)
   const names = useMemo(() => new Map(bank.concepts.map((c) => [c.id, c.name])), [bank.concepts])
   const conceptIds = useMemo(() => bank.concepts.map((c) => c.id), [bank.concepts])
 
@@ -148,7 +110,7 @@ export function DashboardView({ onOpen }: { onOpen: (target: PracticeTarget) => 
       streak: streaks(events, now),
       byMode: sourceStats(events, now),
       objectiveAll,
-      recent: [...events].reverse().slice(0, 6),
+      recent: [...events].reverse().slice(0, 5),
       accWeekly: weeklyMeans(events, now, 26, "objective"),
     }
   }, [state, conceptIds, exercisesById, processesById])
@@ -160,7 +122,7 @@ export function DashboardView({ onOpen }: { onOpen: (target: PracticeTarget) => 
   if (!state || !data) return null
   const { summary } = state
   const weeks = RANGES.find((r) => r.id === range)!.weeks
-  const chartPoints: AreaPoint[] =
+  const chartPoints: TrendPoint[] =
     metric === "mastery"
       ? data.history.slice(-(weeks + 1)).map((p) => ({ label: shortDate.format(p.at), value: p.average }))
       : data.accWeekly.slice(-weeks).map((v, i, all) => ({ label: shortDate.format(data.now - (all.length - 1 - i) * 7 * DAY), value: v }))
@@ -169,20 +131,21 @@ export function DashboardView({ onOpen }: { onOpen: (target: PracticeTarget) => 
   const segments = levels.map((l) => ({ label: LEVEL_LABEL[l], value: summary.counts[l], color: LEVEL_COLOR[l] }))
 
   return (
-    <div className="mx-auto w-full max-w-[84rem] space-y-5" data-testid="dashboard">
+    <div className="w-full space-y-5" data-testid="dashboard">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-serif text-2xl font-semibold">Dashboard</h1>
-          <p className="mt-1 text-sm text-muted-foreground">How your practice is going and how it has changed, from every result saved in every mode.</p>
+          <h1 className="page-title">Dashboard</h1>
+          <p className="mt-2 text-sm text-muted-foreground">Your progress across every mode, and how it is changing over time.</p>
         </div>
         {!hasEvents && (
-          <p className="rounded-xl border border-primary/25 bg-primary/10 px-3 py-2 text-sm text-primary" data-testid="dashboard-empty">
-            No results yet. Answer a few questions in any mode and your track record appears here.
+          <p className="flex items-center gap-2.5 rounded-sm border border-[var(--hairline)] bg-card px-3 py-2 text-sm text-muted-foreground" data-testid="dashboard-empty">
+            <span className="status-tag" style={{ "--tag": "var(--accent-rgb)" } as React.CSSProperties}>Empty</span>
+            No results yet. Answer a few questions in any mode and your progress will appear here.
           </p>
         )}
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" data-testid="kpis">
+      <div className="grid grid-cols-1 gap-px overflow-hidden rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--hairline)] sm:grid-cols-2 xl:grid-cols-4" data-testid="kpis">
         <KpiCard
           testId="kpi-accuracy"
           icon={Target}
@@ -192,7 +155,7 @@ export function DashboardView({ onOpen }: { onOpen: (target: PracticeTarget) => 
           delta={pointsDelta(data.accDelta)}
           trend={data.accSpark}
           trendDomain={[0, 1]}
-          color={GREEN}
+          color={VIOLET}
         />
         <KpiCard
           testId="kpi-mastery"
@@ -213,7 +176,7 @@ export function DashboardView({ onOpen }: { onOpen: (target: PracticeTarget) => 
           sub="in the last 7 days"
           delta={countDelta(data.weekDiff)}
           trend={data.daily}
-          color={BLUE}
+          color={VIOLET}
         />
         <KpiCard
           testId="kpi-strong"
@@ -223,7 +186,7 @@ export function DashboardView({ onOpen }: { onOpen: (target: PracticeTarget) => 
           sub={`of ${summary.total} concepts`}
           delta={countDelta(data.strongDelta)}
           trend={data.strongSpark}
-          color={AMBER}
+          color={VIOLET}
         />
       </div>
 
@@ -232,22 +195,21 @@ export function DashboardView({ onOpen }: { onOpen: (target: PracticeTarget) => 
           <PanelTitle
             right={
               <div className="flex flex-wrap items-center gap-3">
-                <Pills value={metric} onChange={setMetric} label="Measure" testId="metric-pills" options={[{ id: "mastery", label: "Mastery" }, { id: "accuracy", label: "Accuracy" }]} />
-                <Pills value={range} onChange={setRange} label="Range" testId="range-pills" options={RANGES.map((r) => ({ id: r.id, label: r.label }))} />
+                <Segmented value={metric} onChange={setMetric} label="Measure" testId="metric-pills" options={[{ id: "mastery", label: "Mastery" }, { id: "accuracy", label: "Accuracy" }]} />
+                <Segmented value={range} onChange={setRange} label="Range" testId="range-pills" options={RANGES.map((r) => ({ id: r.id, label: r.label }))} />
               </div>
             }
           >
             {metric === "mastery" ? "Mastery over time" : "Answer accuracy over time"}
           </PanelTitle>
-          <AreaChart
+          <BarTrend
             points={chartPoints}
             label={metric === "mastery" ? "Average mastery of studied concepts by week" : "Graded answer accuracy by week"}
-            color={metric === "mastery" ? VIOLET : GREEN}
           />
           <p className="mt-2 text-xs text-muted-foreground">
             {metric === "mastery"
-              ? "Average mastery score of the concepts you had studied by each date, recalculated from the results saved by then."
-              : "Share of graded answers correct, as a score from 0 to 100%, over the 7 days up to each date. Self-rated flashcards are not included."}
+              ? "Average mastery of the concepts you had studied by each date."
+              : "The share of graded answers you got right in the 7 days up to each date. Self-rated flashcards are not included."}
           </p>
         </Panel>
 
@@ -270,7 +232,7 @@ export function DashboardView({ onOpen }: { onOpen: (target: PracticeTarget) => 
           <Panel className="p-5" data-testid="readiness-panel">
             <PanelTitle>Readiness</PanelTitle>
             <Gauge value={data.last.readiness} title="Readiness" caption={readinessLabel(data.last.readiness)} />
-            <p className="mt-2 text-center text-xs text-muted-foreground">Average mastery across all concepts; concepts not studied count as 0.</p>
+            <p className="mt-4 text-xs text-muted-foreground">Average mastery across all concepts; concepts not studied count as 0.</p>
           </Panel>
         </div>
       </div>
@@ -281,14 +243,12 @@ export function DashboardView({ onOpen }: { onOpen: (target: PracticeTarget) => 
           {data.byMode.length === 0 ? (
             <p className="text-sm text-muted-foreground">Nothing recorded yet.</p>
           ) : (
-            <ul className="divide-y divide-white/[0.06]">
+            <ul className="divide-y divide-[var(--hairline)]">
               {data.byMode.map((m) => {
                 const Icon = SOURCE_ICON[m.source]
                 return (
                   <li key={m.source} className="grid grid-cols-[auto_minmax(0,1fr)_5rem_4.5rem] items-center gap-3 py-2.5" data-testid="mode-row" data-source={m.source}>
-                    <span className="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary shadow-[inset_0_0_0_1px_rgb(var(--accent-rgb)/0.2)]">
-                      <Icon className="size-[18px]" aria-hidden />
-                    </span>
+                    <Icon className="size-[18px] text-muted-foreground" aria-hidden />
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium">{SOURCE_LABEL[m.source]}</p>
                       <p className="text-xs text-muted-foreground tabular-nums">
@@ -296,7 +256,7 @@ export function DashboardView({ onOpen }: { onOpen: (target: PracticeTarget) => 
                       </p>
                     </div>
                     <Sparkline values={m.trend} color={m.kind === "self-rated" ? VIOLET : GREEN} domain={[0, 1]} height={30} />
-                    <p className="text-right text-sm font-semibold tabular-nums" data-testid="mode-score">
+                    <p className="text-right font-display text-lg font-bold tabular-nums" data-testid="mode-score">
                       {pct(m.mean)}
                     </p>
                   </li>
@@ -307,13 +267,13 @@ export function DashboardView({ onOpen }: { onOpen: (target: PracticeTarget) => 
         </Panel>
 
         <Panel className="p-5" data-testid="recommendations">
-          <PanelTitle>Recommended next practice</PanelTitle>
+          <PanelTitle>Recommended practice</PanelTitle>
           {recommendations.length === 0 ? (
             <p className="text-sm text-muted-foreground" data-testid="recommendations-empty">
-              {summary.studied === 0 ? "Nothing studied yet. Practise in any mode and recommendations appear here." : "Nothing needs attention right now."}
+              {summary.studied === 0 ? "Nothing studied yet. Practise in any mode and recommendations will appear here." : "Nothing needs attention right now."}
             </p>
           ) : (
-            <ol className="divide-y divide-white/[0.06]">
+            <ol className="divide-y divide-[var(--hairline)]">
               {recommendations.map((r) => {
                 const m = state.byId.get(r.conceptId)!
                 return (
@@ -342,7 +302,7 @@ export function DashboardView({ onOpen }: { onOpen: (target: PracticeTarget) => 
                   This week
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="size-2 rounded-sm opacity-55" style={{ background: GREEN }} aria-hidden />
+                  <span className="size-2 rounded-sm" style={{ background: "var(--hairline)" }} aria-hidden />
                   Last week
                 </span>
               </div>
@@ -355,41 +315,37 @@ export function DashboardView({ onOpen }: { onOpen: (target: PracticeTarget) => 
             label="Results per weekday, this week and last week"
             series={[
               { name: "This week", color: GREEN, values: data.weekdays.thisWeek },
-              { name: "Last week", color: GREEN, values: data.weekdays.lastWeek },
+              { name: "Last week", color: "var(--hairline)", values: data.weekdays.lastWeek },
             ]}
           />
         </Panel>
 
         <Panel className="p-5" data-testid="recent-panel">
-          <PanelTitle>Recent activity</PanelTitle>
+          <PanelTitle
+            right={
+              data.events.length > data.recent.length && (
+                <button type="button" className="glow-btn tone-neutral h-8 px-3 text-xs" onClick={() => setLogOpen(true)} data-testid="activity-open">
+                  View all {data.events.length}
+                </button>
+              )
+            }
+          >
+            Recent activity
+          </PanelTitle>
           {data.recent.length === 0 ? (
             <p className="text-sm text-muted-foreground">Nothing yet.</p>
           ) : (
-            <ul className="divide-y divide-white/[0.06]">
-              {data.recent.map((e, i) => {
-                const Icon = SOURCE_ICON[e.source]
-                const tone = e.correct === true ? "text-grade-easy" : e.correct === false ? "text-grade-again" : e.score >= 0.75 ? "text-grade-easy" : e.score >= 0.5 ? "text-grade-hard" : "text-grade-again"
-                return (
-                  <li key={`${e.at}-${i}`} className="flex items-center gap-3 py-2.5" data-testid="recent-row" data-source={e.source}>
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-white/[0.04] text-muted-foreground">
-                      <Icon className="size-4" aria-hidden />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm">{e.title}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {SOURCE_LABEL[e.source]} · {timeAgo(e.at, data.now)}
-                      </p>
-                    </div>
-                    <span className={cn("shrink-0 text-sm font-medium", tone)}>{e.detail}</span>
-                  </li>
-                )
-              })}
+            <ul className="divide-y divide-[var(--hairline)]">
+              {data.recent.map((e, i) => (
+                <ActivityRow key={`${e.at}-${i}`} event={e} time={timeAgo(e.at, data.now)} />
+              ))}
             </ul>
           )}
+          <ActivityLog open={logOpen} onClose={() => setLogOpen(false)} events={data.events} now={data.now} />
         </Panel>
       </div>
 
-      <Panel className="grid grid-cols-2 gap-y-4 p-5 lg:grid-cols-5" data-testid="totals-strip">
+      <Panel className="grid grid-cols-2 gap-y-4 py-5 lg:grid-cols-5" data-testid="totals-strip">
         {[
           { icon: CalendarCheck, value: String(data.streak.days), label: "days practised", id: "total-days" },
           { icon: Flame, value: String(data.streak.current), label: `day streak (best ${data.streak.best})`, id: "total-streak" },
@@ -397,10 +353,10 @@ export function DashboardView({ onOpen }: { onOpen: (target: PracticeTarget) => 
           { icon: Target, value: pct(data.objectiveAll.mean), label: `graded accuracy, all time (${data.objectiveAll.count})`, id: "total-accuracy" },
           { icon: Brain, value: `${summary.studied}/${summary.total}`, label: "concepts studied", id: "total-studied" },
         ].map(({ icon: Icon, value, label, id }) => (
-          <div key={id} className="flex items-center gap-3 px-2 lg:border-l lg:border-white/[0.07] lg:first:border-l-0" data-testid={id}>
-            <Icon className="size-7 shrink-0 text-primary" aria-hidden />
+          <div key={id} className="flex items-center gap-3 px-5 lg:border-l lg:border-[var(--hairline)] lg:first:border-l-0" data-testid={id}>
+            <Icon className="size-5 shrink-0 text-muted-foreground" aria-hidden />
             <div className="min-w-0">
-              <p className="text-xl leading-tight font-semibold tabular-nums">{value}</p>
+              <p className="font-display text-2xl leading-tight font-bold tabular-nums">{value}</p>
               <p className="text-xs text-muted-foreground">{label}</p>
             </div>
           </div>
@@ -408,7 +364,7 @@ export function DashboardView({ onOpen }: { onOpen: (target: PracticeTarget) => 
       </Panel>
 
       <div>
-        <h2 className="mb-3 font-serif text-xl font-semibold">Concepts</h2>
+        <h2 className="mb-4 border-t border-[var(--hairline)] pt-8 font-display text-2xl font-bold tracking-tight uppercase">Concepts</h2>
         <ConceptDetails state={state} names={names} targets={targets} onOpen={onOpen} />
       </div>
     </div>

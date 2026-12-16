@@ -46,7 +46,7 @@
         {
           "id": "vs-nopat",
           "label": "Tax-effect EBIT to get NOPAT",
-          "explanation": "Unlevered cash flow starts from operating profit after tax, before any interest. NOPAT = EBIT x (1 - tax rate)."
+          "explanation": "Unlevered cash flow starts from operating profit after tax, before any interest. NOPAT = EBIT × (1 − tax rate)."
         },
         {
           "id": "vs-adjust",

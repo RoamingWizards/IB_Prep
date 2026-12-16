@@ -45,7 +45,7 @@ export function StatementGrid({ statement, exercise, entries, onChange, onBlur, 
 
   return (
     <section data-statement={statement.id} aria-labelledby={`h-${statement.id}`} className="min-w-0">
-      <h2 id={`h-${statement.id}`} className="mb-2 font-serif text-xl font-semibold">
+      <h2 id={`h-${statement.id}`} className="mb-2 font-display text-xl font-semibold">
         {statement.title}
       </h2>
       <table className="stmt-table">

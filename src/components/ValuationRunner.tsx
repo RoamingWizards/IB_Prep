@@ -1,5 +1,6 @@
 import "@xyflow/react/dist/style.css"
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from "react"
+import { registerFlush } from "@/lib/flush"
 import {
   Background,
   BackgroundVariant,
@@ -30,6 +31,7 @@ import type { ValuationStep } from "@/content/types"
 import { saveValuationDraft, saveValuationView, submitValuationAttempt, type ValuationAttempt } from "@/lib/db"
 import { firstFreeSlot, gridSize, LANE_W, NODE_H, NODE_W, slotAt, slotKey, slotPosition, snapAll, snapToSlot, STAGE_H, toSlotLayout } from "@/lib/slots"
 import { edgeKey, gradeValuation, layoutGraph, type LearnerEdge } from "@/lib/valuation"
+import { useTeachMe } from "@/lib/teachMe"
 
 interface Props {
   initialAttempt: ValuationAttempt
@@ -42,6 +44,8 @@ interface Props {
 
 const nodeTypes: NodeTypes = { step: StepNode, slot: SlotNode, stage: StageNode }
 const edgeTypes: EdgeTypes = { floating: FloatingEdge }
+/** React Flow's own control labels, in the app's sentence case. */
+const FLOW_LABELS = { "controls.ariaLabel": "Canvas controls", "controls.zoomIn.ariaLabel": "Zoom in", "controls.zoomOut.ariaLabel": "Zoom out" }
 const SAVE_DELAY_MS = 500
 const isGridId = (id: string) => id.startsWith("slot-") || id.startsWith("stage-")
 
@@ -81,6 +85,22 @@ function Runner({ initialAttempt, persisted, onExit, onRetry }: Props) {
   const flowMode = isLight(theme) ? "light" : "dark"
   const [attempt, setAttempt] = useState(initialAttempt)
   const exercise = attempt.snapshot
+  useTeachMe({
+    title: exercise.title,
+    parts: [
+      ["Type", "Valuation process exercise: pick the right steps, put them in order and connect them"],
+      ["Topic", `${exercise.category} › ${exercise.subcategory}`],
+      ["Task", exercise.task],
+      ["Instructions", exercise.instructions.join("\n")],
+      ["Assumptions", exercise.assumptions.map((g) => `${g.label}: ${g.value}`).join("\n")],
+      ["Steps offered (some are distractors)", exercise.steps.map((s) => `- ${s.label}: ${s.explanation}`).join("\n")],
+      [
+        "The app's accepted solution",
+        exercise.solutions[0]?.steps.map((id, i) => `${i + 1}. ${exercise.steps.find((s) => s.id === id)?.label ?? id}`).join("\n"),
+      ],
+    ],
+    conceptIds: exercise.conceptIds,
+  })
   const steps = useMemo(() => new Map(exercise.steps.map((s) => [s.id, s])), [exercise])
   const submitted = attempt.status === "submitted"
   const grade = attempt.grade
@@ -136,13 +156,14 @@ function Runner({ initialAttempt, persisted, onExit, onRetry }: Props) {
     // Merely opening an exercise does not create a record; the first placement does.
     if (savedJson.current === null && Object.keys(snapshot.placed).length === 0) return
     savedJson.current = json
-    void saveValuationDraft({ ...a, ...snapshot, updatedAt: Date.now() })
+    return saveValuationDraft({ ...a, ...snapshot, updatedAt: Date.now() })
   }, [])
   useEffect(() => {
     timer.current = window.setTimeout(flush, SAVE_DELAY_MS)
     return () => window.clearTimeout(timer.current)
   }, [nodes, edges, flush])
-  useEffect(() => () => flush(), [flush])
+  useEffect(() => () => void flush(), [flush])
+  useEffect(() => registerFlush(flush), [flush])
 
   // ---- Editing the diagram ----
   /** Puts a step into a slot. A step already placed is ignored, so it can never appear twice. */
@@ -196,7 +217,7 @@ function Runner({ initialAttempt, persisted, onExit, onRetry }: Props) {
       if (submitted) return
       setNodes((ns) => ns.filter((n) => n.id !== stepId))
       setEdges((es) => es.filter((e) => e.source !== stepId && e.target !== stepId))
-      setMessage(`Returned to the bank: ${steps.get(stepId)?.label ?? stepId}`)
+      setMessage(`Removed from the canvas: ${steps.get(stepId)?.label ?? stepId}`)
     },
     [submitted, setNodes, setEdges, steps],
   )
@@ -255,7 +276,7 @@ function Runner({ initialAttempt, persisted, onExit, onRetry }: Props) {
   }, [setNodes, setEdges])
 
   const submit = useCallback(async () => {
-    if (submitted || lock.current) return
+    if (submitted || lock.current || placedIds.length === 0) return
     lock.current = true
     setError(null)
     window.clearTimeout(timer.current)
@@ -401,7 +422,7 @@ function Runner({ initialAttempt, persisted, onExit, onRetry }: Props) {
           <p className="text-sm text-muted-foreground">
             {exercise.category} · {exercise.subcategory}
           </p>
-          <h1 className="font-serif text-2xl font-semibold" data-testid="exercise-title">
+          <h1 className="font-display text-2xl font-semibold" data-testid="exercise-title">
             {exercise.title}
           </h1>
         </div>
@@ -419,7 +440,7 @@ function Runner({ initialAttempt, persisted, onExit, onRetry }: Props) {
           </p>
           <button
             type="button"
-            className="flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground outline-none hover:bg-white/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground outline-none hover:bg-[rgb(var(--text-rgb)/0.1)] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
             aria-expanded={showInstructions}
             onClick={() => setShowInstructions((s) => !s)}
             data-testid="toggle-instructions"
@@ -430,7 +451,7 @@ function Runner({ initialAttempt, persisted, onExit, onRetry }: Props) {
         </div>
         {showInstructions && (
           <div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-            <div className="max-w-[80ch] space-y-2 text-sm leading-relaxed text-foreground/90">
+            <div className=" space-y-2 text-sm leading-relaxed text-foreground/90">
               {exercise.instructions.map((p, i) => (
                 <p key={i}>{p}</p>
               ))}
@@ -498,7 +519,16 @@ function Runner({ initialAttempt, persisted, onExit, onRetry }: Props) {
       ) : (
         <Panel className="shrink-0 p-3" data-testid="valuation-actions">
           <div className="flex flex-wrap items-center gap-3">
-            <GlowButton tone="blue" solid className="h-10 px-5 text-sm" onClick={() => void submit()} onMouseUp={(e) => e.currentTarget.blur()} data-testid="valuation-submit">
+            <GlowButton
+              tone="blue"
+              solid
+              className="h-10 px-5 text-sm"
+              disabled={nodes.length === 0}
+              title={nodes.length === 0 ? "Place at least one step before submitting" : undefined}
+              onClick={() => void submit()}
+              onMouseUp={(e) => e.currentTarget.blur()}
+              data-testid="valuation-submit"
+            >
               Submit
             </GlowButton>
             <GlowButton
@@ -520,7 +550,7 @@ function Runner({ initialAttempt, persisted, onExit, onRetry }: Props) {
             </p>
           </div>
           {confirmReset && (
-            <div role="alertdialog" aria-label="Confirm reset" className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-destructive/40 bg-destructive/10 p-3" data-testid="reset-confirm">
+            <div role="alertdialog" aria-label="Confirm reset" className="mt-3 flex flex-wrap items-center gap-3 rounded-sm border border-destructive/40 bg-destructive/10 p-3" data-testid="reset-confirm">
               <p className="text-sm">
                 Clear the canvas? Your {nodes.length} placed {nodes.length === 1 ? "step" : "steps"} and {edges.length} {edges.length === 1 ? "connection" : "connections"} will be lost.
               </p>
@@ -556,9 +586,10 @@ function Runner({ initialAttempt, persisted, onExit, onRetry }: Props) {
           {showSolution && <SolutionNotes exercise={exercise} graph={solution} />}
         </aside>
 
-        <div className="min-h-[26rem] min-w-0" ref={canvasRef} onDragOver={onDragOver} onDrop={onDrop}>
+        <div className="min-h-[15rem] min-w-0" ref={canvasRef} onDragOver={onDragOver} onDrop={onDrop}>
           <div className="vb-canvas" data-testid="valuation-canvas" data-mode={showSolution ? "solution" : submitted ? "review" : "edit"}>
             <ReactFlow
+              ariaLabelConfig={FLOW_LABELS}
               key={showSolution ? `solution-${solution.id}` : "answer"}
               nodes={flowNodes}
               edges={showSolution ? solutionEdges : answerEdges}
@@ -583,7 +614,7 @@ function Runner({ initialAttempt, persisted, onExit, onRetry }: Props) {
               maxZoom={1.8}
             >
               <Background variant={BackgroundVariant.Dots} gap={22} size={1.4} color="rgb(var(--text-rgb) / 0.14)" />
-              <Controls showInteractive={false} fitViewOptions={{ padding: 0.2 }} />
+              <Controls showInteractive={false} showFitView={false} />
               {!submitted && (
                 <FlowPanel position="top-left" className="vb-caption" data-testid="grid-caption">
                   Each row is a stage. Steps in the same row can run in parallel.

@@ -5,7 +5,7 @@ import { getMeta, setMeta, type CardState } from "./db"
 import { buildPracticeQueue, buildQueue, isWeak } from "./scheduler"
 
 /** `due` is the normal review queue (due weak cards, new cards, other due cards). */
-export type MasteryFilter = "due" | "new" | "weak" | "learning" | "mastered" | "all"
+export type MasteryFilter = "due" | "new" | "weak" | "learning" | "mastered" | "flagged" | "all"
 export type MasteryLevel = "new" | "weak" | "learning" | "mastered"
 
 export interface Selection {
@@ -19,11 +19,13 @@ export const DEFAULT_SELECTION: Selection = { category: null, subcategory: null,
 export const SIZE_OPTIONS: (number | null)[] = [5, 10, 20, null]
 
 export const MASTERY_FILTERS: { id: MasteryFilter; label: string }[] = [
+  // Card review status, not concept mastery: worded apart from the Dashboard's Weak / Developing / Strong.
   { id: "due", label: "Due and new" },
-  { id: "new", label: "New" },
-  { id: "weak", label: "Weak" },
-  { id: "learning", label: "Learning" },
-  { id: "mastered", label: "Mastered" },
+  { id: "new", label: "Not reviewed yet" },
+  { id: "weak", label: "Last rated Again or Hard" },
+  { id: "learning", label: "Still learning" },
+  { id: "mastered", label: "Well known (21+ day interval)" },
+  { id: "flagged", label: "Flagged by you" },
   { id: "all", label: "All cards" },
 ]
 
@@ -69,13 +71,14 @@ export function buildSelectionQueue(
   exercises: Exercise[],
   sel: Selection,
   states: Map<string, CardState>,
+  flagged: ReadonlySet<string> = new Set(),
   now = Date.now(),
 ): string[] {
   const pool = exercises.filter((e) => inTopic(e, sel)).map((e) => e.id)
   let ids: string[]
   if (sel.mastery === "due") ids = buildQueue(pool, states, now)
   else {
-    const matching = pool.filter((id) => sel.mastery === "all" || masteryLevel(states.get(id)) === sel.mastery)
+    const matching = pool.filter((id) => sel.mastery === "all" || (sel.mastery === "flagged" ? flagged.has(id) : masteryLevel(states.get(id)) === sel.mastery))
     ids = buildPracticeQueue(matching, states) // weakest and newest first
   }
   return sel.size ? ids.slice(0, sel.size) : ids
@@ -86,10 +89,11 @@ export function masteryCounts(
   exercises: Exercise[],
   sel: Pick<Selection, "category" | "subcategory">,
   states: Map<string, CardState>,
+  flagged: ReadonlySet<string> = new Set(),
   now = Date.now(),
 ): Record<MasteryFilter, number> {
   const pool = exercises.filter((e) => inTopic(e, sel)).map((e) => e.id)
-  const counts: Record<MasteryFilter, number> = { due: buildQueue(pool, states, now).length, new: 0, weak: 0, learning: 0, mastered: 0, all: pool.length }
+  const counts: Record<MasteryFilter, number> = { due: buildQueue(pool, states, now).length, new: 0, weak: 0, learning: 0, mastered: 0, flagged: pool.filter((id) => flagged.has(id)).length, all: pool.length }
   for (const id of pool) counts[masteryLevel(states.get(id))]++
   return counts
 }
